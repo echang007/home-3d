@@ -1079,7 +1079,7 @@ const FRIENDLY = [
   [/^k_fridge_door_01/, 'Freezer door (top)'], [/^k_fridge_door_02/, 'Chiller door (bottom)'], [/^k_fridge_door/, 'Fridge door'], [/^k_fridge_drawer/, 'Freezer drawer'], [/^k_niche_drawer/, 'Niche unit drawer'],
   [/^k_niche_door/, 'Niche unit upper door'], [/^k_pantry_door/, 'Pantry door'], [/^obs_kitchen_run/, 'Counter, sink & hob run'],
   [/^deco_kitchen_uppers/, 'Wall cabinets, hood & backsplash'], [/^obs_bath_joinery/, 'Niche unit'],
-  [/^deco_niche_props/, 'Plant'], [/^obs_washer/, 'Washing machine'], [/^obs_fridge/, 'Fridge'],
+  [/^deco_niche_props/, 'Plant & standing poster'], [/^obs_washer/, 'Washing machine'], [/^obs_fridge/, 'Fridge'],
   [/^ceil_light/, 'Ceiling light'], [/^k_sauce/, 'Sauce pull-out'], [/^deco_washer_shelves/, 'Shelves over washer'],
   [/^deco_light_switches/, 'Light switches'], [/^b_vanity_door/, 'Vanity door'], [/^b_mirror/, 'Mirror cabinet door'],
   [/^b_toilet_door/, 'Toilet door'], [/^obs_vanity/, 'Vanity & basin'], [/^deco_mirror_cabinet/, 'Mirror cabinet'],

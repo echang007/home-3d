@@ -944,6 +944,14 @@ def build_kitchen(M):
     d.cyl((2600, 3160), 85, 1420, 1560, M["pot"], r2=95)
     for (dx, dy, dz, r) in ((0, 0, 1640, 110), (-80, 40, 1600, 80), (90, 30, 1590, 75), (20, 90, 1550, 70)):
         d.cyl((2600 + dx, 3160 + dy), r, dz - r * 0.6, dz + r * 0.6, M["leaf"], r2=r * 0.4, segs=7, smooth=False)
+    # small standing poster on the shelf, beside the plant and above the kettle
+    PX0, PX1, PZ0, PZ1 = 2925, 3145, 1420, 1730
+    d.box(PX0, PX1, 3062, 3080, PZ0, PZ1, M["blackmetal"], bevel=2)                 # thin black frame
+    d.box(PX0 + 14, PX1 - 14, 3080, 3082, PZ0 + 14, PZ1 - 14, M["canvas"])          # cream print
+    d.cyl((3035, 1610), 52, 3082, 3084, M["flower"], axis="y", segs=32)             # orange sun
+    d.box(PX0 + 40, PX1 - 40, 3082, 3084, 1500, 1508, M["leaf"])                    # sage horizon line
+    d.box(PX0 + 70, PX1 - 70, 3082, 3084, 1470, 1475, M["leaf"])
+    d.box(3020, 3050, 3020, 3062, PZ0, PZ0 + 160, M["blackmetal"])                  # stand leg behind
     d.finish()
 
     # countertop appliances in the open niche (from the current-kitchen photo) + a double socket
