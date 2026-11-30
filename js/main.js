@@ -303,9 +303,9 @@ function openingDetail(w, o) {
     // telescopic glass slider: panels run on parallel tracks along the living-room face of the wall
     // and stack behind the wall at the s0 end; silver floor + head tracks span the full travel
     const n = o.slider === true ? 2 : o.slider, P = (s1 - s0) / n + 30;
-    const f = t / 2, d0 = -(f + 10), d1 = -(f + 30 + n * 32);
-    boxAlong(geo.silver, w, s0 - P - 20, s1, 0, 8, d1, d0);
-    boxAlong(geo.silver, w, s0 - P - 20, s1, head - 45, head, d1, d0);
+    const f = t / 2, d0 = f + 10, d1 = f + 30 + n * 32;            // dining-room face (+normal side)
+    boxAlong(geo.silver, w, s0 - P - 20, s1, 0, 8, d0, d1);
+    boxAlong(geo.silver, w, s0 - P - 20, s1, head - 45, head, d0, d1);
     sliderSpecs.push({ w, o });
   }
   if (o.kind === 'window' || o.kind === 'hatch') {
@@ -429,7 +429,7 @@ for (const A of alcoveSpecs) {
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(r * 0.82, 28), b.material);
     bottom.rotation.x = -Math.PI / 2; bottom.position.set(x, RISE + PLINTH + 0.004, z); house.add(bottom);
   };
-  bucket(a0 + 760, '#c23a2c', 0.15); bucket(a0 + 1020, '#2f6db5', 0.16);
+  bucket(a0 + 1340, '#c23a2c', 0.15); bucket(a0 + 1600, '#2f6db5', 0.16);
 }
 function floorY(x, z) {
   if (x > RAMP.x0 - 0.05 && x < RAMP.x1 + 0.05 && z > RAMP.z0 - 0.02 && z < RAMP.z2) {
@@ -742,7 +742,7 @@ function registerOpenable(node) {
               base: node.position.clone(), rot: node.rotation.y,
               sign: u.kind === 'door' ? -Math.sign(u.tx * u.nz - u.tz * u.nx) || 1 : 0,
               reach: /fridge/.test(node.name) ? 0.5 : /sauce/.test(node.name) ? 0.46 : 0.42,
-              swing: u.swing || 1.75 };
+              swing: u.swing || 1.5 };   // ~86 degrees: clears neighbouring doors, drawers and walls
   node.traverse((m) => { if (m.isMesh) m.userData.openable = o; });
   openables.push(o);
   if (u.start_open) { o.target = 1; o.amt = 0.999; }
@@ -794,7 +794,7 @@ function applyFold(o) {
   o.groups[2].rotation.y = o.sgn * 2 * th;
 }
 // telescopic glass slider: closes from right to left (seen from the dining room), and when open all
-// panels stack out of sight behind the wall at the s0 end. Starts open; click a panel to slide it.
+// panels stack against the dining-room face of the wall at the s0 end. Starts open; click a panel to slide it.
 (function buildSliders() {
   for (const { w, o } of sliderSpecs) {
     const n = o.slider === true ? 2 : o.slider, len = o.s1 - o.s0, P = len / n + 30, Hh = o.head - 55;
@@ -816,7 +816,7 @@ function applyFold(o) {
         g,
         closedS: o.s0 + (n > 1 ? k * (len - P) / (n - 1) : 0),
         openS: o.s0 - P + (k === n - 1 ? 110 : 15 + k * 6),  // lead panel's edge stays in the opening to grab
-        d: -(w.t / 2 + 25 + k * 32),
+        d: w.t / 2 + 25 + k * 32,          // panels run on the dining-room side
       });
     }
     // an invisible grab strip at the stacking jamb, so the open door is easy to click shut
