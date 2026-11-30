@@ -4,11 +4,12 @@ A walk-through 3D model of our flat for planning the renovation with the interio
 It runs in the browser on a laptop or a phone.
 
 **Controls**
-- Laptop: click the view to look around with the mouse (Esc frees the cursor). Walk with WASD or the arrow keys, hurry with Space, use the mouse wheel to zoom, press V to switch view, and press F for full screen.
+- Laptop: click the view to look around with the mouse (Esc frees the cursor). Walk with WASD or the arrow keys, hurry with Space, use the mouse wheel to zoom, hold C to crouch, press V to switch view, and press F for full screen.
 - Phone: walk with your left thumb anywhere in the lower-left of the screen. Drag elsewhere to look around, and pinch with two fingers to zoom.
 - **Open things:** click or tap a cabinet door, drawer or fridge door, or aim at it and press E.
 - **Part codes:** hold **Shift**, or press **Tags** on a phone, to show a code on every part, like `1F` or `2C`. The number is the room (1 Kitchen, 2 Dining, 3 Living, 4 Main bedroom, 5 Bedroom 2, 6 Bedroom 3, 7 Main bath, 9 Balcony). The letter is the part in that room. Use the codes to say exactly what to change. `homeTags()` in the browser console lists them all.
 - **Walk** is first person (you're an invisible ghost). **Plan** is a dollhouse view with an orange marker for you; tap a floor to go there.
+- **Strip light** cycles the under-cabinet LED strips between Warm, Natural and Cool.
 - **Go to** jumps to a room. **Finishes** swaps the kitchen floor, the dining and living floor, and the kitchen cabinet colour.
 
 ## What's modelled

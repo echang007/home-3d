@@ -215,7 +215,7 @@ def build_materials():
     M["towel"] = mat("Tea towel", (0.30, 0.42, 0.55), 0.95)
     M["pvcwhite"] = mat("White PVC", (0.84, 0.84, 0.82), 0.35)
     M["sinkblack"] = mat("Black granite sink", (0.018, 0.018, 0.02), 0.35)
-    M["pvc"] = mat("PVC pipe", (0.55, 0.56, 0.58), 0.45)
+    M["pvc"] = mat("PVC pipe", (0.16, 0.17, 0.18), 0.45)
     M["interior"] = mat("Cabinet interior", (0.58, 0.57, 0.54), 0.7)
     M["tray"] = mat("Drawer tray", (0.70, 0.70, 0.69), 0.6)
     M["fridgein"] = mat("Fridge liner", (0.88, 0.88, 0.88), 0.35)
@@ -571,14 +571,18 @@ def build_kitchen(M):
     Y0, Y1 = 2592, 6850
     p.box(200, 750, Y0, Y1, 0, 100, M["plinth"])
     p.box(200, 800, Y0, Y0 + 18, 100, 870, M["front"])  # end panel by the washer
-    mods = [6850, 6230, 5730, 5510, 5010, 4520, 3530, 3060, 2610]
-    rows = [1, 3, 1, 1, 1, 2, 1, 1]
+    mods = [6850, 6230, 5730, 5510, 5010, 4520, 3530, 2610]   # last module: one wide under-sink cupboard
+    rows = [1, 3, 1, 1, 1, 2, 1]
     for i, r in enumerate(rows):
         ya, yb = sorted((mods[i], mods[i + 1]))
-        carcass(p, M, 200, 780, ya, yb, 100, 870, "+x", shelves=0 if i in (2, 6, 7) else (1 if r == 1 else 0),
-                top=i not in (6, 7), sides_z1=630 if i in (6, 7) else None)
+        carcass(p, M, 200, 780, ya, yb, 100, 870, "+x", shelves=0 if i in (2, 6) else (1 if r == 1 else 0),
+                top=i != 6, sides_z1=630 if i == 6 else None)
         if i == 2:
             sauce_pullout(C, M, 782, 800, ya, yb, 100, 870)
+        elif i == 6:   # under the sink: one open cupboard, pair of doors opening left and right
+            mid = (ya + yb) / 2
+            front(C, M, "k_base", 782, 800, ya + 2.5, mid - 1.5, 102.5, 867.5, "door", (1, 0), hinge=(800, ya + 2.5))
+            front(C, M, "k_base", 782, 800, mid + 1.5, yb - 2.5, 102.5, 867.5, "door", (1, 0), hinge=(800, yb - 2.5))
         else:
             fronts_west(C, M, "k_base", 782, 800, ya, yb, 100, 870, rows=r, hinge_south=(i % 2 == 0))
     # countertop with the sink opening (sink y 2770..3570, x 300..750)
@@ -595,17 +599,18 @@ def build_kitchen(M):
     p.cyl((525, 3170), 42, 662, 665, M["chrome"], segs=24)
     p.cyl((525, 3170), 30, 665, 667, M["iron"], segs=24)
     # plumbing in the under-sink cabinet: tailpiece, P-trap into the wall, angle valves + hoses
-    p.cyl((525, 3170), 21, 640, 500, M["pvc"])
-    p.cyl((3170, 500), 21, 525, 400, M["pvc"], axis="x")
-    p.cyl((400, 3170), 21, 500, 610, M["pvc"])
-    p.cyl((3170, 610), 21, 400, 218, M["pvc"], axis="x")
-    for (x, y, z) in ((525, 3170, 500), (400, 3170, 500), (400, 3170, 610)):
-        p.cyl((x, y), 25, z - 22, z + 22, M["pvc"], segs=12)
-    for yv in (3360, 3480):
-        p.cyl((yv, 450), 9, 218, 262, M["chrome"], axis="x")
-        p.box(255, 275, yv - 15, yv + 15, 435, 465, M["chrome"], bevel=2)
-        p.box(258, 272, yv - 6, yv + 6, 465, 490, M["chrome"])
-        p.cyl((265, yv), 6, 465, 868, M["steel"], segs=8)
+    p.cyl((525, 3170), 24, 640, 380, M["pvc"])                                   # tailpiece
+    p.cyl((3170, 380), 24, 525, 380, M["pvc"], axis="x")                         # U-bend
+    p.cyl((380, 3170), 24, 380, 520, M["pvc"])
+    p.cyl((3170, 520), 24, 380, 218, M["pvc"], axis="x")                         # out to the wall
+    for (x, y, z) in ((525, 3170, 380), (380, 3170, 380), (380, 3170, 520)):
+        p.cyl((x, y), 28, z - 26, z + 26, M["pvc"], segs=14)
+    p.cyl((525, 3170), 34, 600, 625, M["pvc"], segs=16)                          # slip nut
+    for yv in (3360, 3480):                                                       # angle valves + braided hoses
+        p.cyl((yv, 450), 10, 218, 268, M["chrome"], axis="x")
+        p.box(258, 282, yv - 16, yv + 16, 432, 468, M["chrome"], bevel=3)
+        p.box(262, 278, yv - 7, yv + 7, 468, 500, M["chrome"])
+        p.cyl((270, yv), 10, 500, 868, M["steel"], segs=10)
     # tall gooseneck tap
     p.cyl((250, 3420), 28, 900, 930, M["steel"])
     p.cyl((250, 3420), 16, 930, 1310, M["steel"])

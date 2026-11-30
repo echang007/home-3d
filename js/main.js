@@ -489,14 +489,33 @@ if (!isTouch) {
 }
 
 // ---------------------------------------------------------------- under-cabinet LED strips (real light on the worktops)
-function ledStrip(x, y, z, w, d, power = 40) {
+const ledLights = [], ledMats = [];
+function ledStrip(x, y, z, w, d, power = 110) {
   const l = new THREE.RectAreaLight('#ffd6a0', power, w, d);
   l.position.set(x, y, z); l.rotation.x = -Math.PI / 2; scene.add(l);
+  ledLights.push(l);
 }
+// tri-colour LED strips: Warm (yellow) / Natural / Cool (white)
+const LED_TEMPS = [
+  { name: 'Warm', color: '#ffb35c' },
+  { name: 'Natural', color: '#ffe0b5' },
+  { name: 'Cool', color: '#e6efff' },
+];
+let ledIdx = 1;
+try { const v = Number(localStorage.getItem('home3d.led')); if (v >= 0 && v < 3) ledIdx = v; } catch { /* ignore */ }
+function applyLed() {
+  const t = LED_TEMPS[ledIdx];
+  for (const l of ledLights) l.color.set(t.color);
+  for (const m of ledMats) { m.emissive.set(t.color); m.color.set(t.color); }
+  const b = document.querySelector('#btnLed');
+  if (b) b.textContent = `Strip light: ${t.name}`;
+  try { localStorage.setItem('home3d.led', String(ledIdx)); } catch { /* ignore */ }
+}
+document.querySelector('#btnLed')?.addEventListener('click', () => { ledIdx = (ledIdx + 1) % LED_TEMPS.length; applyLed(); });
 ledStrip(0.52, 1.583 + RISE, (3.431 + 6.85) / 2, 0.04, 6.85 - 3.431);   // west run, over hob and prep space
 ledStrip(0.55, 1.413 + RISE, (2.413 + 3.431) / 2, 0.04, 1.0);           // over the sink
 ledStrip(2.79, 1.923 + RISE, 3.53, 1.5, 0.04);                          // niche top
-ledStrip(2.79, 1.381 + RISE, 3.27, 1.5, 0.04, 25);                      // under the floating shelf
+ledStrip(2.79, 1.381 + RISE, 3.27, 1.5, 0.04, 60);                      // under the floating shelf
 
 // ---------------------------------------------------------------- furniture from Blender
 const furniture = new THREE.Group(); scene.add(furniture);
@@ -519,6 +538,7 @@ for (const file of ['models/kitchen.glb', 'models/dining.glb', 'models/bath.glb'
         raycastTargets.push(o);
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         for (const m of mats) if (m.name === 'Cabinet white' && !cabinetMats.includes(m)) cabinetMats.push(m);
+        for (const m of mats) if (m.name === 'LED strip' && !ledMats.includes(m)) ledMats.push(m);
       });
       if (node.userData.kind) registerOpenable(node);
       if (node.name.startsWith('obs_')) {
@@ -532,6 +552,7 @@ for (const file of ['models/kitchen.glb', 'models/dining.glb', 'models/bath.glb'
       }
     }
     applyFinishes();
+    applyLed();
   }, undefined, (e) => console.error('load failed', file, e));
 }
 
@@ -842,10 +863,10 @@ function applySlide(o) {
     let side = 1;
     const r1 = faceRoom(w, (o.s0 + o.s1) / 2, 1), r2 = faceRoom(w, (o.s0 + o.s1) / 2, -1);
     if (r1?.id === 'living' && r2) side = -1;
-    const L = (o.s1 - o.s0 - 20) * MM, Hh = (o.head - 10) * MM;
+    const L = (o.s1 - o.s0 - 50) * MM, Hh = (o.head - 10) * MM;   // hinge sits 35 mm off the jamb so the open leaf clears the wall
     const pivot = new THREE.Group();
-    const hx = w.a[0] + w.ux * (o.s0 + 10) + w.nx * side * (w.t / 2 - 25);
-    const hy = w.a[1] + w.uy * (o.s0 + 10) + w.ny * side * (w.t / 2 - 25);
+    const hx = w.a[0] + w.ux * (o.s0 + 35) + w.nx * side * (w.t / 2 - 25);
+    const hy = w.a[1] + w.uy * (o.s0 + 35) + w.ny * side * (w.t / 2 - 25);
     pivot.position.set(hx * MM, 0.008, hy * MM);
     pivot.rotation.y = -w.ang;
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(L, Hh, 0.04), M.leaf);
@@ -1034,7 +1055,7 @@ const labels = ROOMS.map((r) => {
 
 // hint
 const hint = $('#hint');
-hint.textContent = isTouch ? 'Left thumb to walk · drag to look · tap a drawer or door to open it · Tags shows part codes' : 'Click to look with the mouse · WASD to walk · click a drawer or door (or E) to open it · hold Shift for part codes · Esc frees the cursor';
+hint.textContent = isTouch ? 'Left thumb to walk · drag to look · tap a drawer or door to open it · Tags shows part codes' : 'Click to look with the mouse · WASD to walk · click a drawer or door (or E) to open it · hold Shift for part codes · hold C to crouch · Esc frees the cursor';
 let hintTimer = setTimeout(hideHint, 9000);
 function hideHint() { hint.classList.add('gone'); clearTimeout(hintTimer); }
 
@@ -1240,7 +1261,8 @@ renderer.setAnimationLoop(() => {
   if (mode === 'plan') {
     orbit.update();
   } else if (mode === 'first') {
-    eyeY += (floorY(pos.x, pos.y) + 1.58 - eyeY) * Math.min(1, dt * 12);
+    const eye = keys.has('KeyC') ? 0.9 : 1.58;   // hold C to crouch and look under the counters
+    eyeY += (floorY(pos.x, pos.y) + eye - eyeY) * Math.min(1, dt * 12);
     camera.position.set(pos.x, eyeY, pos.y);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
   } else {
