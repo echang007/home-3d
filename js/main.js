@@ -300,9 +300,12 @@ function dress(w, s0, s1, low, high) {
 function openingDetail(w, o) {
   const { s0, s1, sill, head } = o, t = w.t, F = 45;
   if (o.slider) {
-    // silver floor track + head track for a two-panel sliding glass door
-    boxAlong(geo.silver, w, s0, s1, 0, 8, -45, 45);
-    boxAlong(geo.silver, w, s0, s1, head - 45, head, -45, 45);
+    // telescopic glass slider: panels run on parallel tracks along the living-room face of the wall
+    // and stack behind the wall at the s0 end; silver floor + head tracks span the full travel
+    const n = o.slider === true ? 2 : o.slider, P = (s1 - s0) / n + 30;
+    const f = t / 2, d0 = -(f + 10), d1 = -(f + 30 + n * 32);
+    boxAlong(geo.silver, w, s0 - P - 20, s1, 0, 8, d1, d0);
+    boxAlong(geo.silver, w, s0 - P - 20, s1, head - 45, head, d1, d0);
     sliderSpecs.push({ w, o });
   }
   if (o.kind === 'window' || o.kind === 'hatch') {
@@ -790,14 +793,14 @@ function applyFold(o) {
   o.groups[1].rotation.y = -o.sgn * 2 * th;
   o.groups[2].rotation.y = o.sgn * 2 * th;
 }
-// two-panel sliding glass door: panel A slides over panel B; starts open, click to slide shut
+// telescopic glass slider: closes from right to left (seen from the dining room), and when open all
+// panels stack out of sight behind the wall at the s0 end. Starts open; click a panel to slide it.
 (function buildSliders() {
   for (const { w, o } of sliderSpecs) {
-    const len = o.s1 - o.s0, P = len / 2 + 30, Hh = o.head - 55;
-    const so = { kind: 'slide', amt: 1, target: 1, ux: w.ux * MM, uz: w.uy * MM, dist: len - P };
-    const panel = (sStart, d) => {
+    const n = o.slider === true ? 2 : o.slider, len = o.s1 - o.s0, P = len / n + 30, Hh = o.head - 55;
+    const so = { kind: 'slide', amt: 1, target: 1, panels: [], w };
+    for (let k = 0; k < n; k++) {
       const g = new THREE.Group();
-      g.position.set((w.a[0] + w.ux * sStart + w.nx * d) * MM, 0.01, (w.a[1] + w.uy * sStart + w.ny * d) * MM);
       g.rotation.y = -w.ang; house.add(g);
       const Pm = P * MM, Hm = Hh * MM, F = 0.04;
       const part = (bw, bh, bd, x, y, mat) => {
@@ -805,20 +808,32 @@ function applyFold(o) {
         m.position.set(x, y, 0); m.castShadow = mat !== M.glass; m.userData.openable = so;
         g.add(m); raycastTargets.push(m);
       };
-      part(F, Hm, 0.035, F / 2, Hm / 2, M.silver); part(F, Hm, 0.035, Pm - F / 2, Hm / 2, M.silver);
-      part(Pm, F, 0.035, Pm / 2, Hm - F / 2, M.silver); part(Pm, 0.07, 0.035, Pm / 2, 0.035, M.silver);
-      part(0.02, 0.3, 0.05, Pm - 0.09, 1.0, M.silver);                              // pull handle
+      part(F, Hm, 0.03, F / 2, Hm / 2, M.silver); part(F, Hm, 0.03, Pm - F / 2, Hm / 2, M.silver);
+      part(Pm, F, 0.03, Pm / 2, Hm - F / 2, M.silver); part(Pm, 0.07, 0.03, Pm / 2, 0.035, M.silver);
+      if (k === n - 1) part(0.02, 0.3, 0.05, Pm - 0.07, 1.0, M.silver);           // pull handle on the lead panel
       part(Pm - 2 * F, Hm - F - 0.07, 0.008, Pm / 2, (Hm - F + 0.07) / 2, M.glass);
-      return g;
-    };
-    so.node = panel(o.s0, -20);
-    panel(o.s1 - P, 20);
-    so.base = so.node.position.clone();
+      so.panels.push({
+        g,
+        closedS: o.s0 + (n > 1 ? k * (len - P) / (n - 1) : 0),
+        openS: o.s0 - P + (k === n - 1 ? 110 : 15 + k * 6),  // lead panel's edge stays in the opening to grab
+        d: -(w.t / 2 + 25 + k * 32),
+      });
+    }
+    // an invisible grab strip at the stacking jamb, so the open door is easy to click shut
+    const grab = new THREE.Mesh(new THREE.BoxGeometry(0.35, Hh * MM, w.t * MM + 0.16), new THREE.MeshBasicMaterial({ visible: false }));
+    const gs = o.s0 + 175;
+    grab.position.set((w.a[0] + w.ux * gs) * MM, Hh * MM / 2, (w.a[1] + w.uy * gs) * MM);
+    grab.rotation.y = -w.ang; grab.userData.openable = so;
+    house.add(grab); raycastTargets.push(grab);
     openables.push(so); applySlide(so);
   }
 })();
 function applySlide(o) {
-  o.node.position.set(o.base.x + o.ux * o.dist * o.amt, o.base.y, o.base.z + o.uz * o.dist * o.amt);
+  const w = o.w;
+  for (const p of o.panels) {
+    const sv = p.openS * o.amt + p.closedS * (1 - o.amt);
+    p.g.position.set((w.a[0] + w.ux * sv + w.nx * p.d) * MM, 0.012, (w.a[1] + w.uy * sv + w.ny * p.d) * MM);
+  }
 }
 (function buildLeaves() {
   for (const { w, o } of leafSpecs) {
@@ -1260,4 +1275,5 @@ window.home = {
   go: (id) => { const r = ROOMS.find((q) => q.id === id); if (r?.spawn) teleport(r.spawn[0] * MM, r.spawn[1] * MM, THREE.MathUtils.degToRad(-r.spawn[2])); },
   at: (x, y, facing = 0, p = -0.1) => { teleport(x * MM, y * MM, THREE.MathUtils.degToRad(-facing)); pitch = p; },
   view: (m) => setMode(m),
+  interact: (x, y) => interactAt(x ?? innerWidth / 2, y ?? innerHeight / 2),
 };

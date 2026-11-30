@@ -109,7 +109,7 @@ def sintered(name, seed, n=1024):
     v = np.clip(1 - np.abs(s1) / 0.12, 0, 1) ** 3 * 0.35
     cloud = fbm(n, n, 6, 6, 4, seed + 2)
     grain = rng.random((n, n)) * 0.035
-    base = np.array([0.88, 0.875, 0.86])
+    base = np.array([0.74, 0.735, 0.72])
     col = base[None, None] * (1 - 0.05 * cloud[..., None] - grain[..., None]) - 0.18 * v[..., None]
     return save_img(name, col)
 
@@ -551,10 +551,15 @@ def sauce_pullout(C, M, xf0, xf1, ya, yb, z0, z1):
     front(C, M, "k_sauce", xf0, xf1, Y0, Y1, z0 + g, z1 - g, "drawer", (1, 0), extra=baskets, tray=None)
 
 
-def ceiling_light(col, M, name, x, y):
+def ceiling_light(col, M, name, x, y, w=None, d=None):
+    """Round flush light, or a big rectangular LED panel when w x d (mm) are given."""
     p = Piece(name, col)
-    p.cyl((x, y), 240, 2585, 2600, M["gold"], segs=40)
-    p.cyl((x, y), 230, 2540, 2585, M["light"], segs=40)
+    if w:
+        p.box(x - w / 2, x + w / 2, y - d / 2, y + d / 2, 2555, 2600, M["ceramic"], bevel=6)   # slim white frame
+        p.box(x - w / 2 + 25, x + w / 2 - 25, y - d / 2 + 25, y + d / 2 - 25, 2550, 2556, M["light"])
+    else:
+        p.cyl((x, y), 240, 2585, 2600, M["gold"], segs=40)
+        p.cyl((x, y), 230, 2540, 2585, M["light"], segs=40)
     p.finish()
 
 
@@ -607,6 +612,16 @@ def build_kitchen(M):
     p.cyl((3420, 1310), 14, 236, 420, M["steel"], axis="x")
     p.cyl((420, 3420), 16, 1300, 1225, M["steel"])
     p.box(240, 300, 3460, 3470, 1060, 1150, M["steel"])  # lever
+    # wooden chopping board on the worktop, left of the sink
+    p.rbox(430, 760, 3700, 4120, 900, 922, M["oak"], 25, segs=4)
+    p.box(470, 520, 4040, 4100, 922, 924, M["oak"])
+    # knife block with five knives, against the backsplash beside the board
+    p.rbox(225, 345, 4180, 4400, 900, 1120, M["blackplastic"], 18, segs=3)
+    for k in range(5):
+        y = 4215 + k * 38
+        p.box(250 + (k % 2) * 30, 290 + (k % 2) * 30, y, y + 20, 1120, 1235 - k * 8, M["iron"], bevel=4)
+        p.box(260 + (k % 2) * 30, 280 + (k % 2) * 30, y + 4, y + 16, 1235 - k * 8, 1245 - k * 8, M["steel"])
+
     # 3-burner gas hob: big wok burner in the middle, two small burners either side
     p.box(270, 770, 4570, 5430, 900, 908, M["blackglass"], bevel=2)
     for (yc, big) in ((4760, False), (5000, True), (5240, False)):
@@ -772,14 +787,13 @@ def build_kitchen(M):
     MID = (NX0 + NX1) / 2
     j.box(NX0, NX1, 3000, 3550, 0, 100, M["plinth"])
     carcass(j, M, NX0, MID, 3000, 3580, 100, 870, "+y", shelves=0)
-    carcass(j, M, MID, NX1, 3000, 3580, 100, 870, "+y", shelves=0)
+    carcass(j, M, MID, NX1, 3000, 3580, 100, 870, "+y", shelves=1)
     # left column: three drawers; right column: one drawer + a hinged cabinet door above it
     for (z0, z1) in ((100, 357), (357, 613), (613, 870)):
         fronts_south(C, M, "k_niche", NX0, MID, 3580, 3600, z0, z1, "drawer")
-    fronts_south(C, M, "k_niche", MID, NX1, 3580, 3600, 100, 357, "drawer")
-    QM = (MID + NX1) / 2   # a pair of doors above the bottom drawer, like the cabinets overhead
-    fronts_south(C, M, "k_niche", MID, QM, 3580, 3600, 357, 870, "door", hinge="left")
-    fronts_south(C, M, "k_niche", QM, NX1, 3580, 3600, 357, 870, "door", hinge="right")
+    QM = (MID + NX1) / 2   # a full-height pair of doors (shelf inside), like the cabinets overhead
+    fronts_south(C, M, "k_niche", MID, QM, 3580, 3600, 100, 870, "door", hinge="left")
+    fronts_south(C, M, "k_niche", QM, NX1, 3580, 3600, 100, 870, "door", hinge="right")
     j.box(NX0, NX1, 3000, 3620, 870, 900, M["counter"], bevel=1.5, uv=1.2)
     # niche lining: back, east side, top, floating shelf.
     # The west end is left open so the niche opens towards the sink run.
@@ -847,8 +861,8 @@ def build_kitchen(M):
         sw.box(3562, 3568, y, y + 32, 1318, 1368, M["ceramic"], bevel=1)
     sw.finish()
 
-    ceiling_light(C, M, "ceil_light_k1", 1450, 3300)
-    ceiling_light(C, M, "ceil_light_k2", 1900, 5500)
+    ceiling_light(C, M, "ceil_light_k1", 1500, 3500, w=600, d=1200)
+    ceiling_light(C, M, "ceil_light_k2", 1800, 5500, w=600, d=1200)
 
 
 # ---------------------------------------------------------------- dining
@@ -929,17 +943,18 @@ def build_dining(M):
     c.box(1200, 1270, 7004, 7008, 2140, 2150, M["blackmetal"])
     c.finish()
 
-    # ---- wall fan, high on the south wall, blowing north
+    # ---- wall fan, top-right corner of the balcony wall (seen from the dining room), blowing north
+    FXC = 420
     fan = Piece("deco_fan", C)
-    fan.box(2940, 3060, 10100, 10130, 2080, 2260, M["blackmetal"], bevel=4)
-    fan.cyl((3000, 2200), 60, 10100, 9950, M["blackmetal"], axis="y")
+    fan.box(FXC - 60, FXC + 60, 10100, 10130, 2080, 2260, M["blackmetal"], bevel=4)
+    fan.cyl((FXC, 2200), 60, 10100, 9950, M["blackmetal"], axis="y")
     for a in (90, 210, 330):
         ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
-        fan.box(3000 + ca * 110 - 45, 3000 + ca * 110 + 45, 9905, 9915, 2200 + sa * 110 - 45, 2200 + sa * 110 + 45, M["blackmetal"])
-    fan.cyl((3000, 2200), 230, 9960, 9850, M["fanguard"], axis="y", segs=32)
+        fan.box(FXC + ca * 110 - 45, FXC + ca * 110 + 45, 9905, 9915, 2200 + sa * 110 - 45, 2200 + sa * 110 + 45, M["blackmetal"])
+    fan.cyl((FXC, 2200), 230, 9960, 9850, M["fanguard"], axis="y", segs=32)
     fan.finish()
 
-    ceiling_light(C, M, "ceil_light_d1", 1890, 8540)
+    ceiling_light(C, M, "ceil_light_d1", 1550, 8600, w=1200, d=600)
 
 
 # ---------------------------------------------------------------- common toilet (bath1)
