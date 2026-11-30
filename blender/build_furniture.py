@@ -847,10 +847,15 @@ def build_kitchen(M):
     ap.cyl((2880, 3160), 40, 1160, 1185, M["iron"], segs=20)
     ap.cyl((3170, 3270), 48, 900, 1140, M["clear"], segs=24)
     ap.cyl((3170, 3270), 40, 1140, 1170, M["pot"], segs=20)
-    # double socket on the niche back panel
-    ap.box(2700, 2846, 3015, 3025, 1000, 1086, M["ceramic"], bevel=2)
-    for x in (2725, 2785):
-        ap.box(x, x + 36, 3025, 3029, 1020, 1066, M["ceramic"], bevel=1)
+    # 3-socket power point on wall 1D (niche back panel), at the right-hand end
+    for k in range(3):
+        x0 = 3285 + k * 88
+        ap.box(x0, x0 + 86, 3015, 3025, 1000, 1086, M["ceramic"], bevel=2)                  # plate
+        ap.box(x0 + 12, x0 + 50, 3025, 3029, 1018, 1068, M["ceramic"], bevel=1)             # socket face
+        for (dx, dz, w2, h2) in ((22, 52, 6, 10), (16, 26, 10, 6), (34, 26, 10, 6)):        # 3 pin slots
+            ap.box(x0 + dx, x0 + dx + w2, 3029, 3030, 1000 + dz, 1000 + dz + h2, M["iron"])
+        ap.box(x0 + 58, x0 + 76, 3025, 3030, 1030, 1056, M["ceramic"], bevel=1)             # rocker switch
+        ap.box(x0 + 64, x0 + 70, 3030, 3031, 1050, 1054, M["red"])                          # on indicator
     ap.finish()
 
     # light switches on the east wall (1E), shoulder height, just inside the doorway
