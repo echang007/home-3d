@@ -459,6 +459,14 @@ def front(C, M, prefix, x0, x1, y0, y1, z0, z1, kind, n, hinge=None, mat="front"
           extra=None, depth=440, tray="tray"):
     p = Piece(_name(prefix, kind), C)
     p.box(x0, x1, y0, y1, z0, z1, M[mat], bevel=1.5, uv=0.9)
+    if mat == "front":   # inner face of cabinet doors / drawer fronts in the grey laminate
+        inset = 6
+        if abs(n[0]) > 0.5:
+            xi = x0 if n[0] > 0 else x1
+            p.box(xi - 1.2 * n[0], xi, y0 + inset, y1 - inset, z0 + inset, z1 - inset, M["interior"], uv=0.5)
+        else:
+            yi = y0 if n[1] > 0 else y1
+            p.box(x0 + inset, x1 - inset, yi - 1.2 * n[1], yi, z0 + inset, z1 - inset, M["interior"], uv=0.5)
     if extra:
         extra(p)
     if kind == "drawer" and tray:
