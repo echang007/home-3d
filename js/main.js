@@ -416,15 +416,32 @@ for (const A of alcoveSpecs) {
   const g = new THREE.ShapeGeometry(shape); g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, KITCHEN.mesh.material); m.position.y = RISE + 0.001; m.receiveShadow = true;
   house.add(m); alcoveFloors.push(m);
-  const bucket = (s, col, r) => {
-    const [x, z] = pt(s, (back - w.t / 2) / 2 + w.t / 2 - 40);
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, 0.3, 28, 1, true),
-      new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, side: THREE.DoubleSide }));
-    b.position.set(x, RISE + PLINTH + 0.15, z); b.castShadow = b.receiveShadow = true; house.add(b);
-    const bottom = new THREE.Mesh(new THREE.CircleGeometry(r * 0.82, 28), b.material);
-    bottom.rotation.x = -Math.PI / 2; bottom.position.set(x, RISE + PLINTH + 0.004, z); house.add(bottom);
+  // white slatted laundry baskets standing in the recess
+  const plastic = new THREE.MeshStandardMaterial({ color: '#f3f2ef', roughness: 0.5 });
+  const basket = (s, clothes) => {
+    const [x, z] = pt(s, (back - w.t / 2) / 2 + w.t / 2 - 30);
+    const g = new THREE.Group(); g.position.set(x, RISE, z); g.rotation.y = -w.ang; house.add(g);
+    const L = 0.46, D = 0.34, H = 0.3, T = 0.012;
+    const part = (bw, bh, bd, px, py, pz, mat = plastic) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
+      m.position.set(px, py, pz); m.castShadow = m.receiveShadow = true; g.add(m); return m;
+    };
+    part(L, T, D, 0, T / 2, 0);                                           // base
+    for (let k = 0; k < 4; k++) {                                         // slatted sides (gaps between slats)
+      const y = 0.03 + k * 0.065, h = 0.04;
+      part(L, h, T, 0, y + h / 2, D / 2 - T / 2); part(L, h, T, 0, y + h / 2, -D / 2 + T / 2);
+      part(T, h, D, L / 2 - T / 2, y + h / 2, 0); part(T, h, D, -L / 2 + T / 2, y + h / 2, 0);
+    }
+    for (const px of [-L / 2 + 0.02, L / 2 - 0.02]) for (const pz of [-D / 2 + 0.02, D / 2 - 0.02]) part(0.03, H, 0.03, px, H / 2, pz);   // corner posts
+    part(L + 0.02, 0.025, 0.03, 0, H - 0.012, D / 2 - 0.01); part(L + 0.02, 0.025, 0.03, 0, H - 0.012, -D / 2 + 0.01);   // rim
+    part(0.03, 0.025, D, L / 2 - 0.01, H - 0.012, 0); part(0.03, 0.025, D, -L / 2 + 0.01, H - 0.012, 0);
+    if (clothes) {                                                        // a pile of folded clothes
+      const cols = ['#8fa8c7', '#e8e1d5', '#6d7a8c'];
+      cols.forEach((c, i) => part(L - 0.08, 0.05, D - 0.08, (i - 1) * 0.015, 0.05 + i * 0.05, (i % 2) * 0.01,
+        new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })));
+    }
   };
-  bucket(a0 + 1150, '#f2f1ee', 0.15); bucket(a0 + 1530, '#f2f1ee', 0.16);   // two white buckets, spaced apart
+  basket(a0 + 1000, true); basket(a0 + 1520, false);
 }
 function floorY(x, z) {
   if (x > RAMP.x0 - 0.05 && x < RAMP.x1 + 0.05 && z > RAMP.z0 - 0.02 && z < RAMP.z2) {
