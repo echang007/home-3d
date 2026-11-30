@@ -284,7 +284,7 @@ const cabinetMats = [];
 const raycastTargets = [wallMesh];
 const manager = new THREE.LoadingManager();
 manager.onProgress = (_u, done, total) => { $('#loadbar').style.width = `${(done / total) * 100}%`; };
-manager.onLoad = () => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600); };
+manager.onLoad = () => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600); buildTags(); };
 const loader = new GLTFLoader(manager);
 for (const file of ['models/kitchen.glb', 'models/dining.glb']) {
   loader.load(file, (gltf) => {
@@ -298,6 +298,7 @@ for (const file of ['models/kitchen.glb', 'models/dining.glb']) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         for (const m of mats) if (m.name === 'Cabinet white' && !cabinetMats.includes(m)) cabinetMats.push(m);
       });
+      if (node.userData.kind) registerOpenable(node);
       if (node.name.startsWith('obs_')) {
         const b = new THREE.Box3().setFromObject(node);
         obstacles.push({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z });
@@ -396,9 +397,11 @@ function teleport(x, z, facingRad) {
 addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input,select,textarea')) return;
   keys.add(e.code);
+  if (e.key === 'Shift' && !e.repeat) setTags(true);
+  if (e.code === 'KeyE') interactAt(innerWidth / 2, innerHeight / 2);
   if (e.code === 'KeyV') setMode(mode === 'third' ? 'first' : mode === 'first' ? 'plan' : 'third');
 });
-addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('keyup', (e) => { keys.delete(e.code); if (e.key === 'Shift') setTags(tagsPinned); });
 addEventListener('blur', () => keys.clear());
 
 const looks = new Map();   // pointerId -> last x,y
@@ -415,9 +418,10 @@ canvas.addEventListener('pointerdown', (e) => {
   tap = { x: e.clientX, y: e.clientY, t: performance.now() };
   if (mode === 'plan') return;
   if (e.pointerType === 'mouse') {
-    if (!locked()) { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); }
     hideHint();
-    return;
+    if (locked()) { interactAt(innerWidth / 2, innerHeight / 2); return; }
+    interactAt(e.clientX, e.clientY);
+    const r = canvas.requestPointerLock?.(); r?.catch?.(() => {});
   }
   canvas.setPointerCapture(e.pointerId);
   const inJoyZone = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.4;
@@ -457,13 +461,59 @@ const endPointer = (e) => {
   looks.delete(e.pointerId); if (looks.size < 2) pinch = null;
 };
 canvas.addEventListener('pointerup', (e) => {
+  const wasJoy = e.pointerId === joy.id;
   endPointer(e);
-  if (mode === 'plan' && tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8 && performance.now() - tap.t < 350) planTap(e);
+  const isTap = tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && performance.now() - tap.t < 350;
+  if (mode === 'plan' && isTap) planTap(e);
+  else if (isTap && !wasJoy && e.pointerType !== 'mouse') interactAt(e.clientX, e.clientY);
 });
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('wheel', (e) => { if (mode === 'third') { dist = THREE.MathUtils.clamp(dist + e.deltaY * 0.002, 0.9, 4.5); e.preventDefault(); } }, { passive: false });
 
 const ray = new THREE.Raycaster();
+
+// ---------------------------------------------------------------- doors & drawers
+const openables = [];
+function registerOpenable(node) {
+  const u = node.userData;
+  const o = { node, kind: u.kind, nx: u.nx, nz: u.nz, amt: 0, target: 0,
+              base: node.position.clone(), rot: node.rotation.y,
+              sign: u.kind === 'door' ? -Math.sign(u.tx * u.nz - u.tz * u.nx) || 1 : 0,
+              reach: /fridge/.test(node.name) ? 0.5 : 0.42 };
+  node.traverse((m) => { if (m.isMesh) m.userData.openable = o; });
+  openables.push(o);
+}
+const centerV = new THREE.Vector2();
+function openableAt(x, y) {
+  if (mode === 'plan') return null;
+  centerV.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+  ray.setFromCamera(centerV, camera); ray.far = 6;
+  const hit = ray.intersectObjects(raycastTargets, false)[0];
+  ray.far = Infinity;
+  const o = hit?.object.userData.openable;
+  if (!o) return null;
+  const reach = Math.hypot(hit.point.x - pos.x, hit.point.z - pos.y);
+  return reach < 2.6 ? o : null;
+}
+function interactAt(x, y) {
+  const o = openableAt(x, y);
+  if (o) o.target = o.target ? 0 : 1;
+  return !!o;
+}
+function animateOpenables(dt) {
+  for (const o of openables) {
+    if (Math.abs(o.target - o.amt) < 1e-4) continue;
+    o.amt += (o.target - o.amt) * Math.min(1, dt * 7);
+    const e = o.amt;
+    if (o.kind === 'drawer') o.node.position.set(o.base.x + o.nx * o.reach * e, o.base.y, o.base.z + o.nz * o.reach * e);
+    else o.node.rotation.y = o.rot + o.sign * 1.75 * e;
+  }
+}
+let aimTick = 0;
+function updateAim() {
+  if (!locked() || (aimTick++ % 4)) return;
+  document.body.classList.toggle('aim', !!openableAt(innerWidth / 2, innerHeight / 2));
+}
 function planTap(e) {
   const v = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(v, camera);
@@ -589,15 +639,128 @@ mini.addEventListener('click', (e) => {
 
 // room labels in plan mode
 const labels = ROOMS.map((r) => {
-  const el = document.createElement('div'); el.className = 'label'; el.textContent = r.name; $('#labels').append(el);
+  const el = document.createElement('div'); el.className = 'label'; el.textContent = `${ROOMS.indexOf(r) + 1}  ${r.name}`; $('#labels').append(el);
   return { r, el, v: new THREE.Vector3(r.cx, 0.3, r.cz) };
 });
 
 // hint
 const hint = $('#hint');
-hint.textContent = isTouch ? 'Left thumb to walk · drag to look · pinch to zoom' : 'Click to look around with the mouse · WASD to walk · Shift to hurry · V to switch view · Esc frees the cursor';
+hint.textContent = isTouch ? 'Left thumb to walk · drag to look · tap a drawer or door to open it · Tags shows part codes' : 'Click to look with the mouse · WASD to walk · click a drawer or door (or E) to open it · hold Shift for part codes · Esc frees the cursor';
 let hintTimer = setTimeout(hideHint, 9000);
 function hideHint() { hint.classList.add('gone'); clearTimeout(hintTimer); }
+
+// ---------------------------------------------------------------- part codes (hold Shift / Tags button)
+// Every part gets a code: room number + letter(s), e.g. 1F = kitchen part F. Codes are rebuilt the
+// same way every load (floor, walls, openings, then furniture by name), so they stay stable.
+const FRIENDLY = [
+  [/^k_base_door/, 'Base cabinet door'], [/^k_base_drawer/, 'Base drawer'], [/^k_wall_door/, 'Wall cabinet door'],
+  [/^k_fridge_door/, 'Fridge door'], [/^k_fridge_drawer/, 'Freezer drawer'], [/^k_niche_drawer/, 'Niche unit drawer'],
+  [/^k_niche_door/, 'Niche unit upper door'], [/^k_pantry_door/, 'Pantry door'], [/^obs_kitchen_run/, 'Counter, sink & hob run'],
+  [/^deco_kitchen_uppers/, 'Wall cabinets, hood & backsplash'], [/^obs_bath_joinery/, 'Oak niche unit & pantry'],
+  [/^deco_niche_props/, 'Plant & jars'], [/^obs_washer/, 'Washing machine'], [/^obs_fridge/, 'Fridge'],
+  [/^ceil_light/, 'Ceiling light'], [/^obs_table/, 'Dining table'], [/^obs_chair/, 'Chair'], [/^obs_shelf/, 'Cube shelf'],
+  [/^deco_painting/, 'Painting'], [/^deco_clock/, 'Wall clock'], [/^deco_fan/, 'Wall fan'], [/^deco_vase/, 'Vase & flowers'],
+];
+const OPENING_NAME = { window: 'Window', hatch: 'Hatch', door: 'Doorway', opening: 'Opening', glassfixed: 'Glass panel' };
+const letters = (i) => (i < 26 ? String.fromCharCode(65 + i) : letters(Math.floor(i / 26) - 1) + String.fromCharCode(65 + (i % 26)));
+const tags = [];
+let tagsOn = false, tagsPinned = false, tagTick = 0;
+function buildTags() {
+  const per = new Map(ROOMS.map((r) => [r, []]));
+  const add = (room, name, world, node = null, order = 0) => {
+    if (!room || room.noVisit) return;
+    per.get(room).push({ name, world, node, order });
+  };
+  for (const r of ROOMS) {
+    const inside = (x, y) => inPoly(x, y, r.poly);
+    const cx = r.cx / MM, cy = r.cz / MM;
+    const fp = inside(cx, cy) ? [cx, cy] : (r.spawn || r.poly[0]);
+    add(r, 'Floor', new THREE.Vector3(fp[0] * MM, 0.05, fp[1] * MM), null, 0);
+    r.poly.forEach(([x0, y0], i) => {
+      const [x1, y1] = r.poly[(i + 1) % r.poly.length];
+      let mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      const L = Math.hypot(x1 - x0, y1 - y0); let nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+      if (!inside(mx + nx * 100, my + ny * 100)) { nx = -nx; ny = -ny; }
+      add(r, 'Wall', new THREE.Vector3((mx + nx * 60) * MM, 1.35, (my + ny * 60) * MM), null, 1 + i * 0.001);
+    });
+  }
+  WALLS.forEach((w, wi) => (w.openings || []).forEach((o, oi) => {
+    const horiz = Math.abs(w.ux) > Math.abs(w.uy);
+    const sAt = (v) => (horiz ? (v - w.a[0]) / w.ux : (v - w.a[1]) / w.uy);
+    const sm = (sAt(o.from) + sAt(o.to)) / 2;
+    const x = w.a[0] + w.ux * sm, y = w.a[1] + w.uy * sm;
+    const z = (o.sill + Math.min(o.head, 2300)) / 2 * MM;
+    for (const side of [1, -1]) {
+      const px = x + w.nx * side * (w.t / 2 + 60), py = y + w.ny * side * (w.t / 2 + 60);
+      const r = ROOMS.find((q) => inPoly(px, py, q.poly));
+      if (r && !r.noVisit) { add(r, OPENING_NAME[o.kind] || 'Opening', new THREE.Vector3(px * MM, z, py * MM), null, 2 + wi * 0.01 + oi * 0.0001); break; }
+    }
+  }));
+  furniture.updateMatrixWorld(true);
+  const nodes = [];
+  furniture.children.forEach((g) => g.children.forEach((n) => nodes.push(n)));
+  nodes.sort((a, b) => a.name.localeCompare(b.name));
+  for (const n of nodes) {
+    const box = new THREE.Box3().setFromObject(n), c = box.getCenter(new THREE.Vector3());
+    if (n.userData.kind) c.add(new THREE.Vector3(n.userData.nx, 0, n.userData.nz).multiplyScalar(0.04));
+    if (/^ceil_light/.test(n.name)) c.y -= 0.12;
+    const fr = FRIENDLY.find(([re]) => re.test(n.name));
+    add(roomAt(c.x, c.z), fr ? fr[1] : n.name, c, n, 3);
+  }
+  for (const [r, list] of per) {
+    list.sort((a, b) => a.order - b.order);
+    const no = ROOMS.indexOf(r) + 1;
+    list.forEach((t, i) => {
+      t.code = `${no}${letters(i)}`;
+      const el = document.createElement('div'); el.className = 'tag';
+      const b = document.createElement('b'); b.textContent = t.code;
+      const sp = document.createElement('span'); sp.textContent = t.name;
+      el.append(b, sp); $('#tags').append(el);
+      t.el = el; t.vis = false;
+      t.local = t.node ? t.node.worldToLocal(t.world.clone()) : null;
+      tags.push(t);
+    });
+  }
+}
+function setTags(on) {
+  tagsOn = on;
+  document.body.classList.toggle('tags', on);
+  $('#btnTags').setAttribute('aria-pressed', String(tagsPinned));
+  if (!on) for (const t of tags) t.el.style.display = 'none';
+}
+$('#btnTags').onclick = () => { tagsPinned = !tagsPinned; setTags(tagsPinned); };
+const tagP = new THREE.Vector3(), tagDir = new THREE.Vector3();
+function updateTags() {
+  if (!tagsOn || mode === 'plan') { if (tagsOn) for (const t of tags) t.el.style.display = 'none'; return; }
+  const occl = (tagTick++ % 6) === 0;
+  let best = null, bestD = 140;
+  for (const t of tags) {
+    const w = t.node ? t.node.localToWorld(tagP.copy(t.local)) : tagP.copy(t.world);
+    const d = camera.position.distanceTo(w);
+    tmp.copy(w).project(camera);
+    let vis = d < 7.5 && tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05;
+    if (vis && occl) {
+      tagDir.copy(w).sub(camera.position).normalize();
+      ray.set(camera.position, tagDir); ray.far = d;
+      const hit = ray.intersectObjects(raycastTargets, false)[0];
+      ray.far = Infinity;
+      let own = false;
+      if (hit && t.node) { let o = hit.object; while (o) { if (o === t.node) { own = true; break; } o = o.parent; } }
+      t.vis = !hit || own || hit.distance > d - 0.2;
+    } else if (!vis) t.vis = false;
+    vis = vis && t.vis;
+    t.el.style.display = vis ? '' : 'none';
+    if (vis) {
+      t.el.style.transform = `translate(-50%,-50%) translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * innerHeight}px)`;
+      t.el.style.zIndex = String(1000 - Math.round(d * 100));
+      const cd = Math.hypot(tmp.x * innerWidth / 2, tmp.y * innerHeight / 2);
+      if (cd < bestD) { bestD = cd; best = t; }
+    }
+  }
+  for (const t of tags) t.el.classList.toggle('full', t === best);
+  if (best) best.el.style.zIndex = '2000';
+}
+window.homeTags = () => tags.map((t) => `${t.code}\t${t.name}`).join('\n');
 
 let currentRoom = null;
 let pillTimer = null;
@@ -605,7 +768,7 @@ function updateRoom() {
   const r = roomAt(pos.x, pos.y);
   if (r && r !== currentRoom) {
     currentRoom = r;
-    const pill = $('#roomPill'); pill.textContent = r.name; pill.classList.add('show');
+    const pill = $('#roomPill'); pill.textContent = `${ROOMS.indexOf(r) + 1}  ${r.name}`; pill.classList.add('show');
     clearTimeout(pillTimer); pillTimer = setTimeout(() => pill.classList.remove('show'), 1800);
   }
 }
@@ -634,7 +797,7 @@ renderer.setAnimationLoop(() => {
     mx += joy.x; my -= joy.y;
     const mag = Math.min(1, Math.hypot(mx, my));
     if (mag > 0.08) {
-      const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.92;
+      const run = keys.has('Space') || Math.hypot(joy.x, joy.y) > 0.92;
       speed = (run ? 2.6 : 1.4) * mag;
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
       const dx = (fx * my + rx * mx) / (Math.hypot(mx, my) || 1), dz = (fz * my + rz * mx) / (Math.hypot(mx, my) || 1);
@@ -683,6 +846,9 @@ renderer.setAnimationLoop(() => {
       if (vis) L.el.style.transform = `translate(-50%,-50%) translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px, ${(-tmp.y * 0.5 + 0.5) * innerHeight}px)`;
     }
   }
+  animateOpenables(dt);
+  updateAim();
+  updateTags();
   drawMini();
   renderer.render(scene, camera);
 });

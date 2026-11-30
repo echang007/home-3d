@@ -159,6 +159,9 @@ def build_materials():
     M["walnut"] = mat("Walnut", rough=0.45, tex=TEX + "/walnut.jpg")
     M["oak"] = mat("Light oak", rough=0.5, tex=TEX + "/oak.jpg")
     M["grain"] = mat("Grain", (0.62, 0.48, 0.30), 0.9)
+    M["interior"] = mat("Cabinet interior", (0.58, 0.57, 0.54), 0.7)
+    M["tray"] = mat("Drawer tray", (0.70, 0.70, 0.69), 0.6)
+    M["fridgein"] = mat("Fridge liner", (0.88, 0.88, 0.88), 0.35)
     M["splash"] = mat("Grey glass", (0.40, 0.40, 0.41), 0.06)
     M["steel"] = mat("Steel", (0.75, 0.75, 0.76), 0.28, 1.0)
     M["blackglass"] = mat("Black glass", (0.012, 0.012, 0.014), 0.08)
@@ -309,7 +312,7 @@ class Piece:
             l[uv].uv = t
         self._merge(tmp, m, recalc=False)
 
-    def finish(self, loc=None, rot=0.0):
+    def finish(self, loc=None, rot=0.0, origin=None):
         me = bpy.data.meshes.get(self.name)
         if me:
             me.name = self.name + "_old"
@@ -327,6 +330,8 @@ class Piece:
             xs = [v.co.x for v in me.vertices]; ys = [v.co.y for v in me.vertices]
             zs = [v.co.z for v in me.vertices]
             o = Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)))
+            if origin is not None:
+                o = V(*origin)
             for v in me.vertices:
                 v.co -= o
             ob.location = o
@@ -334,17 +339,97 @@ class Piece:
 
 
 # ---------------------------------------------------------------- kitchen
-def fronts_y(p, M, x0, x1, y_a, y_b, z0, z1, rows=1, gap=2.5):
-    """Door/drawer fronts on a run whose fronts face +x (west wall run)."""
+# ---------------------------------------------------------------- openable fronts
+# Every door / drawer is its own object with glTF extras the web viewer reads:
+#   kind = "door" | "drawer", (nx, nz) = outward normal, (tx, tz) = hinge -> door centre.
+# House x/y map straight onto three.js x/z, so the vectors need no conversion.
+_count = {}
+
+
+def _name(prefix, kind):
+    k = prefix + kind
+    _count[k] = _count.get(k, 0) + 1
+    return "%s_%s_%02d" % (prefix, kind, _count[k])
+
+
+def carcass(p, M, x0, x1, y0, y1, z0, z1, face, mat=None, shelves=1):
+    """Hollow cabinet box open on one side ('+x', '+y' or '-y')."""
+    T = 18
+    m = mat or M["interior"]
+    p.box(x0, x1, y0, y1, z0, z0 + T, m)
+    p.box(x0, x1, y0, y1, z1 - T, z1, m)
+    if face == "+x":
+        p.box(x0, x0 + T, y0, y1, z0, z1, m)
+        p.box(x0, x1, y0, y0 + T, z0, z1, m); p.box(x0, x1, y1 - T, y1, z0, z1, m)
+    else:
+        back = (y0, y0 + T) if face == "+y" else (y1 - T, y1)
+        p.box(x0, x1, back[0], back[1], z0, z1, m)
+        p.box(x0, x0 + T, y0, y1, z0, z1, m); p.box(x1 - T, x1, y0, y1, z0, z1, m)
+    for k in range(1, shelves + 1):
+        z = z0 + (z1 - z0) * k / (shelves + 1)
+        if face == "+x":
+            p.box(x0 + T, x1 - 30, y0 + T, y1 - T, z - 9, z + 9, m)
+        elif face == "+y":
+            p.box(x0 + T, x1 - T, y0 + T, y1 - 30, z - 9, z + 9, m)
+        else:
+            p.box(x0 + T, x1 - T, y0 + 30, y1 - T, z - 9, z + 9, m)
+
+
+def _tray(p, M, x0, x1, y0, y1, z0, z1, n, depth, m):
+    zt = z0 + (z1 - z0) * 0.72
+    T = 12
+    if abs(n[0]) > 0.5:
+        xf = x0 if n[0] > 0 else x1
+        xb = xf - depth * n[0]
+        X0, X1 = sorted((xf, xb)); ya, yb = y0 + 30, y1 - 30
+        p.box(X0, X1, ya, yb, z0 + 20, z0 + 20 + T, m)
+        p.box(X0, X1, ya, ya + T, z0 + 20, zt, m); p.box(X0, X1, yb - T, yb, z0 + 20, zt, m)
+        p.box(min(xb, xb + T * n[0]), max(xb, xb + T * n[0]), ya, yb, z0 + 20, zt, m)
+    else:
+        yf = y0 if n[1] > 0 else y1
+        yb = yf - depth * n[1]
+        Y0, Y1 = sorted((yf, yb)); xa, xb = x0 + 30, x1 - 30
+        p.box(xa, xb, Y0, Y1, z0 + 20, z0 + 20 + T, m)
+        p.box(xa, xa + T, Y0, Y1, z0 + 20, zt, m); p.box(xb - T, xb, Y0, Y1, z0 + 20, zt, m)
+        p.box(xa, xb, min(yb, yb + T * n[1]), max(yb, yb + T * n[1]), z0 + 20, zt, m)
+
+
+def front(C, M, prefix, x0, x1, y0, y1, z0, z1, kind, n, hinge=None, mat="front",
+          extra=None, depth=440, tray="tray"):
+    p = Piece(_name(prefix, kind), C)
+    p.box(x0, x1, y0, y1, z0, z1, M[mat], bevel=1.5, uv=0.9)
+    if extra:
+        extra(p)
+    if kind == "drawer":
+        _tray(p, M, x0, x1, y0, y1, z0, z1, n, depth, M[tray])
+    ob = p.finish(origin=(hinge[0], hinge[1], z0) if kind == "door" else None)
+    ob["kind"] = kind
+    ob["nx"], ob["nz"] = float(n[0]), float(n[1])
+    if kind == "door":
+        tx, ty = (x0 + x1) / 2 - hinge[0], (y0 + y1) / 2 - hinge[1]
+        L = math.hypot(tx, ty)
+        ob["tx"], ob["tz"] = tx / L, ty / L
+    return ob
+
+
+def fronts_west(C, M, prefix, xf0, xf1, y_a, y_b, z0, z1, rows=1, hinge_south=False, gap=2.5):
+    """Fronts on a run against the west wall, facing +x (east)."""
     ya, yb = sorted((y_a, y_b))
     h = (z1 - z0) / rows
     for r in range(rows):
-        p.box(x0, x1, ya + gap, yb - gap, z0 + r * h + gap, z0 + (r + 1) * h - gap, M["front"], bevel=1.5, uv=0.9)
+        za, zb = z0 + r * h + gap, z0 + (r + 1) * h - gap
+        if rows > 1:
+            front(C, M, prefix, xf0, xf1, ya + gap, yb - gap, za, zb, "drawer", (1, 0))
+        else:
+            front(C, M, prefix, xf0, xf1, ya + gap, yb - gap, za, zb, "door", (1, 0),
+                  hinge=(xf1, yb - gap if hinge_south else ya + gap))
 
 
-def fronts_x(p, M, xa, xb, y0, y1, z0, z1, gap=2.5):
-    """A front on a run whose fronts face +y (south-facing joinery)."""
-    p.box(xa + gap, xb - gap, y0, y1, z0 + gap, z1 - gap, M["front"], bevel=1.5, uv=0.9)
+def fronts_south(C, M, prefix, xa, xb, y0, y1, z0, z1, kind, hinge="left", gap=2.5):
+    """A front facing +y (south). hinge: 'left' = west edge, 'right' = east edge."""
+    x0, x1 = xa + gap, xb - gap
+    hp = (x0, y1) if hinge == "left" else (x1, y1)
+    front(C, M, prefix, x0, x1, y0, y1, z0 + gap, z1 - gap, kind, (0, 1), hinge=hp if kind == "door" else None)
 
 
 def ceiling_light(col, M, name, x, y):
@@ -356,16 +441,18 @@ def ceiling_light(col, M, name, x, y):
 
 def build_kitchen(M):
     C = clear_coll("kitchen")
+    _count.clear()
     # ---- west wall run: x 200..800, y 2510..6850 (washer at the north end)
     p = Piece("obs_kitchen_run", C)
     Y0, Y1 = 2510, 6850
     p.box(200, 750, Y0, Y1, 0, 100, M["plinth"])
-    p.box(200, 780, Y0, Y1, 100, 870, M["gap"])
     p.box(200, 800, Y0, Y0 + 18, 100, 870, M["front"])  # end panel by the washer
     mods = [6850, 6230, 5730, 5510, 5010, 4520, 3530, 3060, 2528]
     rows = [1, 3, 1, 1, 1, 2, 1, 1]
     for i, r in enumerate(rows):
-        fronts_y(p, M, 782, 800, mods[i], mods[i + 1], 100, 870, rows=r)
+        ya, yb = sorted((mods[i], mods[i + 1]))
+        carcass(p, M, 200, 780, ya, yb, 100, 870, "+x", shelves=1 if r == 1 else 0)
+        fronts_west(C, M, "k_base", 782, 800, ya, yb, 100, 870, rows=r, hinge_south=(i % 2 == 0))
     # countertop with the sink opening (sink y 2770..3570, x 300..750)
     S0, S1 = 2770, 3570
     for (ya, yb) in ((Y0, S0), (S1, Y1)):
@@ -397,9 +484,10 @@ def build_kitchen(M):
     secs = [(6850, 6163, 1590, 350), (6163, 5475, 1590, 350), (5475, 4963, 1800, 350),
             (4963, 4444, 1800, 350), (4444, 3931, 1590, 350), (3931, 3431, 1590, 350),
             (3431, 2413, 1420, 380)]
-    for (ya, yb, zb, d) in secs:
-        u.box(200, 200 + d - 18, yb, ya, zb, 2600, M["gap"])
-        u.box(200 + d - 18, 200 + d, yb + 2, ya - 2, zb + 2, 2598, M["front"], bevel=1.5, uv=0.9)
+    for i, (ya, yb, zb, d) in enumerate(secs):
+        carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=1)
+        front(C, M, "k_wall", 200 + d - 18, 200 + d, yb + 2, ya - 2, zb + 2, 2598, "door", (1, 0),
+              hinge=(200 + d, ya - 2 if i % 2 == 0 else yb + 2))
         if zb < 1700:
             u.box(200 + d - 60, 200 + d - 30, yb + 20, ya - 20, zb - 6, zb, M["led"])
     u.box(200, 580, 4510, 5410, 1680, 1800, M["blackglass"], bevel=2)
@@ -416,27 +504,41 @@ def build_kitchen(M):
     w.cyl((2380, 800), 22, 804, 815, M["steel"], axis="x")
     w.finish()
 
-    # ---- fridge against the south wall, facing north
+    # ---- fridge against the south wall, facing north: French doors over two freezer drawers
     f = Piece("obs_fridge", C)
-    f.box(1770, 2600, 6170, 6850, 0, 1800, M["fridge"], bevel=6)
-    for (xa, xb) in ((1772, 2183), (2187, 2598)):
-        f.box(xa, xb, 6140, 6170, 965, 1795, M["fridge"], bevel=4)
-        f.box(xa, xb, 6140, 6170, 25, 955, M["fridge"], bevel=4)
-    f.box(1850, 2120, 6122, 6138, 990, 1005, M["steel"])
-    f.box(2250, 2520, 6122, 6138, 990, 1005, M["steel"])
-    f.box(1850, 2120, 6122, 6138, 915, 930, M["steel"])
-    f.box(2250, 2520, 6122, 6138, 915, 930, M["steel"])
-    f.box(2060, 2130, 6136, 6140, 1500, 1620, M["display"])
+    carcass(f, M, 1770, 2600, 6170, 6850, 0, 1800, "-y", mat=M["fridge"], shelves=0)
+    f.box(1788, 2582, 6170, 6832, 940, 990, M["fridgein"])
+    f.box(1788, 2582, 6800, 6832, 990, 1782, M["fridgein"])
+    for z in (1250, 1500):
+        f.box(1788, 2582, 6200, 6800, z - 4, z + 4, M["clear"])
+    f.box(1788, 1806, 6170, 6832, 990, 1782, M["fridgein"]); f.box(2564, 2582, 6170, 6832, 990, 1782, M["fridgein"])
+    f.box(1788, 2582, 6170, 6832, 1764, 1782, M["fridgein"])
     f.finish()
+
+    def handle(x0, x1, z0, z1):
+        return lambda q: q.box(x0, x1, 6122, 6140, z0, z1, M["steel"])
+
+    def left_door_extra(q):
+        handle(1850, 2120, 990, 1005)(q)
+        q.box(2060, 2130, 6136, 6140, 1500, 1620, M["display"])
+
+    front(C, M, "k_fridge", 1772, 2183, 6140, 6170, 965, 1795, "door", (0, -1), hinge=(1772, 6140),
+          mat="fridge", extra=left_door_extra)
+    front(C, M, "k_fridge", 2187, 2598, 6140, 6170, 965, 1795, "door", (0, -1), hinge=(2598, 6140),
+          mat="fridge", extra=handle(2250, 2520, 990, 1005))
+    front(C, M, "k_fridge", 1772, 2183, 6140, 6170, 25, 955, "drawer", (0, -1), mat="fridge",
+          extra=handle(1850, 2120, 915, 930), depth=560, tray="fridgein")
+    front(C, M, "k_fridge", 2187, 2598, 6140, 6170, 25, 955, "drawer", (0, -1), mat="fridge",
+          extra=handle(2250, 2520, 915, 930), depth=560, tray="fridgein")
 
     # ---- joinery on the bathroom wall (y 3000, x 2000..3580), facing south.
     # Open niche bay (x 2000..2980) in light oak + tall pantry in the east corner (x 2980..3580).
     j = Piece("obs_bath_joinery", C)
     NX0, NX1, TX1 = 2000, 2980, 3580
     j.box(NX0, TX1, 3000, 3550, 0, 100, M["plinth"])
-    j.box(NX0, NX1, 3000, 3580, 100, 870, M["gap"])
+    carcass(j, M, NX0, NX1, 3000, 3580, 100, 870, "+y", shelves=0)
     for (z0, z1) in ((100, 357), (357, 613), (613, 870)):
-        fronts_x(j, M, NX0, NX1, 3580, 3600, z0, z1)
+        fronts_south(C, M, "k_niche", NX0, NX1, 3580, 3600, z0, z1, "drawer")
     j.box(NX0, NX1, 3000, 3620, 870, 900, M["counter"], bevel=1.5, uv=1.2)
     # niche lining: back, sides, top, floating shelf
     j.box(NX0, NX1, 3000, 3015, 900, 1950, M["oak"], uv=1.0)
@@ -447,13 +549,14 @@ def build_kitchen(M):
     j.box(NX0 + 40, NX1 - 40, 3520, 3540, 1926, 1932, M["led"])
     j.box(NX0 + 40, NX1 - 40, 3260, 3280, 1384, 1390, M["led"])
     # uppers over the niche
-    j.box(NX0, NX1, 3000, 3580, 1950, 2600, M["gap"])
-    fronts_x(j, M, NX0, (NX0 + NX1) / 2, 3580, 3600, 1950, 2598)
-    fronts_x(j, M, (NX0 + NX1) / 2, NX1, 3580, 3600, 1950, 2598)
+    carcass(j, M, NX0, NX1, 3000, 3580, 1950, 2600, "+y", shelves=1)
+    fronts_south(C, M, "k_niche", NX0, (NX0 + NX1) / 2, 3580, 3600, 1950, 2598, "door", hinge="left")
+    fronts_south(C, M, "k_niche", (NX0 + NX1) / 2, NX1, 3580, 3600, 1950, 2598, "door", hinge="right")
     # tall pantry in the corner, floor to ceiling
-    j.box(NX1, TX1, 3000, 3580, 100, 2600, M["gap"])
-    fronts_x(j, M, NX1, TX1, 3580, 3600, 100, 1950)
-    fronts_x(j, M, NX1, TX1, 3580, 3600, 1950, 2598)
+    carcass(j, M, NX1, TX1, 3000, 3580, 100, 1950, "+y", shelves=3)
+    carcass(j, M, NX1, TX1, 3000, 3580, 1950, 2600, "+y", shelves=1)
+    fronts_south(C, M, "k_pantry", NX1, TX1, 3580, 3600, 100, 1950, "door", hinge="right")
+    fronts_south(C, M, "k_pantry", NX1, TX1, 3580, 3600, 1950, 2598, "door", hinge="right")
     j.finish()
 
     # plant on the shelf, storage jars on the counter
@@ -576,7 +679,8 @@ def export(colname):
         bpy.ops.export_scene.gltf(filepath=MODELS + "/" + colname + ".glb", export_format="GLB",
                                   use_selection=True, use_active_scene=True, export_apply=True,
                                   export_yup=True, export_image_format="AUTO",
-                                  export_lights=False, export_cameras=False)
+                                  export_lights=False, export_cameras=False,
+                                  export_extras=True)
 
 
 def run(which=("kitchen", "dining"), do_export=True):
