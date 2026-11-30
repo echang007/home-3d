@@ -812,7 +812,7 @@ function buildTrifold(w, o) {
     part(P - 0.004, F, 0.032, P / 2, Hh - F / 2, M.leaf);                 // top rail
     part(P - 0.004, 0.05, 0.032, P / 2, low, M.leaf);                     // mid rail
     part(P - 2 * F, low - 0.02, 0.022, P / 2, (low - 0.02) / 2, M.leaf);  // solid lower panel
-    part(P - 2 * F, Hh - low - F - 0.03, 0.008, P / 2, (Hh + low) / 2 - 0.01, M.frost); // frosted upper glass
+    part(P - 2 * F, Hh - low - F - 0.03, 0.022, P / 2, (Hh + low) / 2 - 0.01, M.leaf);  // solid upper panel (opaque)
     if (i === 2) {
       const hnd = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.05), M.chrome);
       hnd.position.set(P - 0.05, 1.0, 0); hnd.userData.openable = o2; grp.add(hnd);

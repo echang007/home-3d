@@ -831,6 +831,9 @@ def build_kitchen(M):
     fronts_south(C, M, "k_niche", MID, QM, 3580, 3600, 100, 870, "door", hinge="left")
     fronts_south(C, M, "k_niche", QM, NX1, 3580, 3600, 100, 870, "door", hinge="right")
     j.box(NX0, NX1, 3000, 3620, 870, 900, M["counter"], bevel=1.5, uv=1.2)
+    # white finished end panels on the exposed west end (beside the toilet door)
+    j.box(NX0 - 18, NX0, 3000, 3600, 0, 870, M["front"], bevel=1.5, uv=0.9)
+    j.box(NX0 - 18, NX0, 3000, 3600, 1950, 2600, M["front"], bevel=1.5, uv=0.9)
     # niche lining: back, east side, top, floating shelf.
     # The west end is left open so the niche opens towards the sink run.
     j.box(NX0, NX1, 3000, 3015, 900, 1950, M["interior"], uv=0.5)
