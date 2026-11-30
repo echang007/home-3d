@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f3f1ec">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Our Home 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 30 32 10l24 20v24H8z' fill='%23d65c28'/%3E%3Cpath d='M26 54V38h12v16' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root { --ink: #1f2023; --muted: #66676b; --panel: rgba(250,249,246,.9); --edge: rgba(0,0,0,.08); --accent: #d65c28;
+          --sa-t: env(safe-area-inset-top, 0px); --sa-b: env(safe-area-inset-bottom, 0px);
+          --sa-l: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-right, 0px); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dbe6; color: var(--ink);
+               font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+               -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .panel { background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+           border: 1px solid var(--edge); box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+
+  #top { position: fixed; top: calc(12px + var(--sa-t)); left: calc(12px + var(--sa-l)); right: calc(12px + var(--sa-r));
+         display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; }
+  #top > * { pointer-events: auto; }
+  #mapCard { border-radius: 14px; padding: 8px; }
+  #mapCard h1 { margin: 0 2px 6px; font-size: 14px; font-weight: 650; letter-spacing: -.01em; }
+  #mini { display: block; width: 150px; height: 172px; cursor: pointer; }
+
+  .seg { display: flex; border-radius: 999px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: transparent; padding: 9px 14px; border-radius: 999px; min-height: 40px; font-weight: 550; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  #bottom { position: fixed; right: calc(12px + var(--sa-r)); bottom: calc(14px + var(--sa-b)); display: flex; gap: 8px; }
+  .pill { border-radius: 999px; padding: 10px 16px; min-height: 44px; border: 1px solid var(--edge); font-weight: 600; }
+
+  #roomPill { position: fixed; top: calc(70px + var(--sa-t)); left: 50%; transform: translate(-50%, -8px); opacity: 0;
+              transition: .35s; border-radius: 999px; padding: 7px 16px; font-weight: 650; pointer-events: none; }
+  #roomPill.show { opacity: 1; transform: translate(-50%, 0); }
+
+  #hint { position: fixed; left: 50%; bottom: calc(76px + var(--sa-b)); transform: translateX(-50%); border-radius: 999px;
+          padding: 9px 16px; color: #fff; background: rgba(25,25,28,.72); transition: opacity .6s; text-align: center;
+          max-width: calc(100% - 32px); pointer-events: none; }
+  #hint.gone { opacity: 0; }
+
+  #joy { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+         background: rgba(255,255,255,.28); border: 2px solid rgba(255,255,255,.7); opacity: 0; pointer-events: none; transition: opacity .15s; }
+  #joy.on { opacity: 1; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
+          background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  #joyHint { position: fixed; left: calc(28px + var(--sa-l)); bottom: calc(28px + var(--sa-b)); width: 96px; height: 96px; border-radius: 50%;
+             border: 2px dashed rgba(255,255,255,.75); display: none; place-items: center; color: #fff; font-size: 12px; font-weight: 600;
+             text-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none; text-align: center; }
+  @media (pointer: coarse) { #joyHint { display: grid; } #hint { bottom: calc(150px + var(--sa-b)); } }
+  #cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,.9);
+           box-shadow: 0 0 0 1.5px rgba(0,0,0,.35); display: none; pointer-events: none; }
+  body.locked[data-mode="first"] #cross { display: block; }
+  body[data-mode="plan"] #joyHint, body.walking #joyHint { display: none; }
+
+  #labels .label { position: fixed; left: 0; top: 0; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 650;
+                   background: rgba(255,255,255,.88); border: 1px solid var(--edge); white-space: nowrap; pointer-events: none; }
+  body:not([data-mode="plan"]) #labels { display: none; }
+  #planTip { position: fixed; left: 50%; bottom: calc(76px + var(--sa-b)); transform: translateX(-50%); border-radius: 999px; padding: 8px 14px;
+             display: none; pointer-events: none; }
+  body[data-mode="plan"] #planTip { display: block; }
+
+  #sheet { position: fixed; right: calc(12px + var(--sa-r)); bottom: calc(70px + var(--sa-b)); width: min(380px, calc(100% - 24px));
+           max-height: min(70vh, 620px); overflow: auto; border-radius: 18px; padding: 14px 14px 16px; }
+  #sheet header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  #sheet h2 { margin: 0; font-size: 17px; }
+  #sheet h3 { margin: 14px 2px 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  #sheetClose { border: 0; background: transparent; font-size: 22px; width: 40px; height: 40px; border-radius: 50%; }
+  .row { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--edge); background: transparent; padding: 13px 4px; font-weight: 550; }
+  .row:first-child { border-top: 0; }
+  .swatches { display: grid; gap: 6px; }
+  .swatch { display: flex; align-items: center; gap: 12px; text-align: left; border: 1px solid var(--edge); border-radius: 12px; background: #fff; padding: 8px; }
+  .swatch[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .swatch .chip { flex: 0 0 44px; height: 44px; border-radius: 8px; border: 1px solid var(--edge); }
+  .sw-text { display: grid; min-width: 0; }
+  .sw-text small { color: var(--muted); font-size: 12.5px; }
+  .fine { color: var(--muted); font-size: 13px; margin: 14px 2px 0; }
+
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #f3f1ec; transition: opacity .5s; z-index: 5; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  #loading .box { width: min(260px, 70vw); text-align: center; }
+  #loading .track { height: 4px; background: #e2ded6; border-radius: 4px; overflow: hidden; margin-top: 12px; }
+  #loadbar { height: 100%; width: 4%; background: var(--accent); transition: width .3s; }
+
+  @media (max-width: 600px) {
+    #mini { width: 104px; height: 120px; }
+    #mapCard h1 { font-size: 12.5px; }
+    .seg button { padding: 8px 11px; }
+  }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body data-mode="third">
+<canvas id="c"></canvas>
+<div id="labels"></div>
+
+<div id="top">
+  <div id="mapCard" class="panel">
+    <h1>Our Home</h1>
+    <canvas id="mini" aria-label="Floor plan. Tap a room to go there."></canvas>
+  </div>
+  <div class="seg panel" role="group" aria-label="View">
+    <button data-mode="third" aria-pressed="true">Walk</button>
+    <button data-mode="first" aria-pressed="false">Eyes</button>
+    <button data-mode="plan" aria-pressed="false">Plan</button>
+  </div>
+</div>
+
+<div id="roomPill" class="panel"></div>
+<div id="hint"></div>
+<div id="cross"></div>
+<div id="planTip" class="panel">Tap a floor to walk there</div>
+<div id="joyHint">Walk</div>
+<div id="joy"><div id="knob"></div></div>
+
+<div id="bottom">
+  <button id="btnRooms" class="pill panel">Go to</button>
+  <button id="btnFinish" class="pill panel">Finishes</button>
+</div>
+
+<div id="sheet" class="panel" hidden>
+  <header><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="Close">×</button></header>
+  <div id="sheetBody"></div>
+</div>
+
+<div id="loading"><div class="box"><b>Loading your home…</b><div class="track"><div id="loadbar"></div></div></div></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

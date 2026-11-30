@@ -1,0 +1,591 @@
+# Builds the kitchen + dining furniture for home-3d and exports GLBs.
+# Run inside Blender:  exec(open(r"<repo>/blender/build_furniture.py").read())
+# House coordinates are millimetres from the floor plan: x = east, y = south, z = up.
+# Blender:  X = x/1000, Y = -y/1000, Z = z/1000   ->  glTF/three: (x, z, y) in metres.
+import bpy, bmesh, math, os
+import numpy as np
+from mathutils import Vector
+
+REPO = r"C:/Users/thiph/Documents/GitHub/home-3d"
+TEX = REPO + "/textures"
+MODELS = REPO + "/models"
+os.makedirs(TEX, exist_ok=True)
+os.makedirs(MODELS, exist_ok=True)
+
+SC = bpy.data.scenes.get("Home3D") or bpy.data.scenes.new("Home3D")
+
+
+def V(x, y, z):
+    return Vector((x / 1000.0, -y / 1000.0, z / 1000.0))
+
+
+def coll(name):
+    c = bpy.data.collections.get(name)
+    if c is None:
+        c = bpy.data.collections.new(name)
+    if c.name not in SC.collection.children:
+        SC.collection.children.link(c)
+    return c
+
+
+def clear_coll(name):
+    c = coll(name)
+    for o in list(c.objects):
+        me = o.data
+        bpy.data.objects.remove(o, do_unlink=True)
+        if me and me.users == 0:
+            bpy.data.meshes.remove(me)
+    return c
+
+
+# ---------------------------------------------------------------- textures
+def _noise(h, w, cy, cx, rng):
+    g = rng.random((cy, cx))
+    g = np.pad(g, ((0, 1), (0, 1)), mode="wrap")
+    uy = np.arange(h) * cy / h
+    ux = np.arange(w) * cx / w
+    iy, ix = uy.astype(int), ux.astype(int)
+    fy, fx = uy - iy, ux - ix
+    fy = (fy * fy * (3 - 2 * fy))[:, None]
+    fx = (fx * fx * (3 - 2 * fx))[None, :]
+    a = g[iy][:, ix]; b = g[iy][:, ix + 1]
+    c = g[iy + 1][:, ix]; d = g[iy + 1][:, ix + 1]
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
+def fbm(h, w, cy, cx, octaves, seed):
+    rng = np.random.default_rng(seed)
+    out = np.zeros((h, w)); amp = 1.0; tot = 0.0
+    for o in range(octaves):
+        out += _noise(h, w, cy * 2 ** o, cx * 2 ** o, rng) * amp
+        tot += amp; amp *= 0.5
+    return out / tot
+
+
+def save_img(name, arr):
+    path = TEX + "/" + name + ".jpg"
+    h, w, _ = arr.shape
+    img = bpy.data.images.get(name + "_gen")
+    if img is None or img.size[0] != w:
+        img = bpy.data.images.new(name + "_gen", w, h)
+    rgba = np.concatenate([np.clip(arr, 0, 1), np.ones((h, w, 1))], axis=2)[::-1]
+    img.pixels.foreach_set(rgba.astype(np.float32).ravel())
+    img.filepath_raw = path
+    img.file_format = "JPEG"
+    img.save()
+    return path
+
+
+def marble(name, base, vein, seed, n=1024, veins=2, strength=0.55, cloud=0.08):
+    Y, X = np.mgrid[0:n, 0:n] / n
+    t = fbm(n, n, 4, 4, 5, seed)
+    s = np.sin(2 * np.pi * (veins * X + 1 * Y) + 7.0 * t)
+    v = np.clip(1 - np.abs(s) / 0.07, 0, 1) ** 2
+    s2 = np.sin(2 * np.pi * (1 * X - 2 * Y) + 9.0 * fbm(n, n, 4, 4, 5, seed + 7))
+    v2 = np.clip(1 - np.abs(s2) / 0.035, 0, 1) ** 2 * 0.5
+    c = fbm(n, n, 3, 3, 4, seed + 3)
+    m = np.clip(v + v2, 0, 1)[..., None] * strength
+    col = np.array(base)[None, None] * (1 - cloud * c[..., None])
+    col = col * (1 - m) + np.array(vein)[None, None] * m
+    return save_img(name, col)
+
+
+def walnut(name, seed, n=1024):
+    Y, X = np.mgrid[0:n, 0:n] / n
+    warp = fbm(n, n, 2, 2, 3, seed)
+    rings = 0.5 + 0.5 * np.sin(2 * np.pi * (14 * Y + 2.5 * warp))
+    streak = fbm(n, n, 64, 3, 3, seed + 5)  # fine grain along X
+    k = np.clip(0.55 * rings + 0.45 * streak, 0, 1)[..., None]
+    dark = np.array([0.20, 0.11, 0.06]); light = np.array([0.42, 0.26, 0.15])
+    return save_img(name, dark * (1 - k) + light * k)
+
+
+def oak(name, seed, n=1024):
+    Y, X = np.mgrid[0:n, 0:n] / n
+    warp = fbm(n, n, 2, 2, 3, seed)
+    rings = 0.5 + 0.5 * np.sin(2 * np.pi * (10 * Y + 2.0 * warp))
+    streak = fbm(n, n, 96, 3, 3, seed + 5)
+    k = np.clip(0.45 * rings + 0.55 * streak, 0, 1)[..., None]
+    dark = np.array([0.66, 0.52, 0.36]); light = np.array([0.84, 0.72, 0.55])
+    return save_img(name, dark * (1 - k) + light * k)
+
+
+# ---------------------------------------------------------------- materials
+def _sock(node, ident):
+    return next(s for s in node.inputs if s.identifier == ident)
+
+
+def mat(name, color=(0.8, 0.8, 0.8), rough=0.5, metal=0.0, emit=None, estr=1.0, tex=None, alpha=None):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    for n in [n for n in nt.nodes if n.type == "TEX_IMAGE"]:
+        nt.nodes.remove(n)
+    _sock(b, "Base Color").default_value = (*color, 1)
+    _sock(b, "Roughness").default_value = rough
+    _sock(b, "Metallic").default_value = metal
+    if emit:
+        _sock(b, "Emission Color").default_value = (*emit, 1)
+        _sock(b, "Emission Strength").default_value = estr
+    else:
+        _sock(b, "Emission Strength").default_value = 0.0
+    if tex:
+        img = bpy.data.images.load(tex, check_existing=True)
+        img.reload()
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = img
+        nt.links.new(tn.outputs["Color"], _sock(b, "Base Color"))
+    if alpha is not None:
+        _sock(b, "Alpha").default_value = alpha
+        try:
+            m.surface_render_method = "BLENDED"
+        except Exception:
+            m.blend_method = "BLEND"
+    return m
+
+
+def build_materials():
+    marble("marble_white", (0.93, 0.92, 0.90), (0.62, 0.62, 0.63), 11)
+    marble("marble_taupe", (0.62, 0.56, 0.51), (0.80, 0.76, 0.71), 21, veins=3, strength=0.45, cloud=0.15)
+    marble("marble_runner", (0.36, 0.31, 0.27), (0.50, 0.45, 0.40), 31, veins=2, strength=0.35, cloud=0.12)
+    walnut("walnut", 41)
+    oak("oak", 51)
+    M = {}
+    M["front"] = mat("Cabinet white", (0.80, 0.77, 0.71), 0.55)
+    M["gap"] = mat("Cabinet gap", (0.18, 0.18, 0.18), 0.8)
+    M["plinth"] = mat("Plinth", (0.55, 0.53, 0.50), 0.6)
+    M["counter"] = mat("Marble white", rough=0.18, tex=TEX + "/marble_white.jpg")
+    M["walnut"] = mat("Walnut", rough=0.45, tex=TEX + "/walnut.jpg")
+    M["oak"] = mat("Light oak", rough=0.5, tex=TEX + "/oak.jpg")
+    M["grain"] = mat("Grain", (0.62, 0.48, 0.30), 0.9)
+    M["splash"] = mat("Grey glass", (0.40, 0.40, 0.41), 0.06)
+    M["steel"] = mat("Steel", (0.75, 0.75, 0.76), 0.28, 1.0)
+    M["blackglass"] = mat("Black glass", (0.012, 0.012, 0.014), 0.08)
+    M["iron"] = mat("Cast iron", (0.04, 0.04, 0.04), 0.6, 0.6)
+    M["led"] = mat("LED strip", (1, 0.9, 0.7), 0.5, emit=(1.0, 0.82, 0.55), estr=6.0)
+    M["fridge"] = mat("Fridge black", (0.025, 0.025, 0.03), 0.3, 0.5)
+    M["washer"] = mat("Washer white", (0.86, 0.86, 0.86), 0.3)
+    M["washerdoor"] = mat("Washer door glass", (0.02, 0.02, 0.025), 0.05)
+    M["display"] = mat("Display", (0.05, 0.05, 0.05), 0.2, emit=(0.6, 0.75, 1.0), estr=1.5)
+    M["light"] = mat("Ceiling diffuser", (1, 1, 1), 0.4, emit=(1.0, 0.95, 0.88), estr=4.0)
+    M["gold"] = mat("Gold rim", (0.83, 0.62, 0.30), 0.3, 1.0)
+    M["tabletop"] = mat("Marble taupe", rough=0.2, tex=TEX + "/marble_taupe.jpg")
+    M["runner"] = mat("Marble runner", rough=0.25, tex=TEX + "/marble_runner.jpg")
+    M["blackmetal"] = mat("Black metal", (0.02, 0.02, 0.02), 0.45, 0.7)
+    M["leather_black"] = mat("Leather black", (0.022, 0.024, 0.03), 0.55)
+    M["leather_taupe"] = mat("Leather taupe", (0.17, 0.14, 0.11), 0.6)
+    M["shelf"] = mat("Shelf white", (0.85, 0.85, 0.84), 0.5)
+    M["canvas"] = mat("Canvas edge", (0.85, 0.84, 0.82), 0.8)
+    M["painting"] = mat("Painting", rough=0.7, tex=TEX + "/painting.jpg")
+    M["clockrim"] = mat("Clock rim", (0.80, 0.70, 0.52), 0.45)
+    M["clockface"] = mat("Clock face", (0.92, 0.92, 0.90), 0.5)
+    M["fanguard"] = mat("Fan guard", (0.02, 0.02, 0.02), 0.5, alpha=0.45)
+    M["pot"] = mat("Pot white", (0.9, 0.9, 0.88), 0.3)
+    M["flower"] = mat("Flower orange", (0.95, 0.45, 0.06), 0.6)
+    M["leaf"] = mat("Leaf", (0.12, 0.35, 0.10), 0.6)
+    M["red"] = mat("Item red", (0.6, 0.06, 0.06), 0.5)
+    M["blue"] = mat("Item blue", (0.06, 0.2, 0.5), 0.5)
+    M["teal"] = mat("Item teal", (0.1, 0.45, 0.45), 0.4)
+    M["clear"] = mat("Bottle", (0.6, 0.75, 0.85), 0.1, alpha=0.5)
+    return M
+
+
+# ---------------------------------------------------------------- piece builder
+class Piece:
+    def __init__(self, name, col, local=False):
+        self.name, self.col, self.local = name, col, local
+        self.bm = bmesh.new()
+        self.mats = []
+
+    def mi(self, m):
+        if m not in self.mats:
+            self.mats.append(m)
+        return self.mats.index(m)
+
+    def _merge(self, tmp, m, uvscale=None, recalc=True):
+        uv = tmp.loops.layers.uv.verify()
+        if recalc:
+            bmesh.ops.recalc_face_normals(tmp, faces=list(tmp.faces))
+        idx = self.mi(m)
+        for f in tmp.faces:
+            f.material_index = idx
+            if uvscale:
+                n = f.normal
+                ax = max(range(3), key=lambda i: abs(n[i]))
+                for l in f.loops:
+                    c = l.vert.co
+                    a, b = [(c.y, c.z), (c.x, c.z), (c.x, c.y)][ax]
+                    l[uv].uv = (a / uvscale, b / uvscale)
+        me = bpy.data.meshes.new("_tmp")
+        tmp.to_mesh(me)
+        tmp.free()
+        self.bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+
+    def box(self, x0, x1, y0, y1, z0, z1, m, bevel=0.0, uv=None):
+        x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1))
+        tmp = bmesh.new()
+        bmesh.ops.create_cube(tmp, size=1.0)
+        sx, sy, sz = (x1 - x0) / 1000, (y1 - y0) / 1000, (z1 - z0) / 1000
+        c = V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+        for v in tmp.verts:
+            v.co = Vector((v.co.x * sx + c.x, v.co.y * sy + c.y, v.co.z * sz + c.z))
+        if bevel > 0:
+            b = min(bevel, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45) / 1000
+            bmesh.ops.bevel(tmp, geom=list(tmp.edges), offset=b, segments=2, profile=0.5,
+                            affect="EDGES", clamp_overlap=True)
+        self._merge(tmp, m, uv)
+
+    def rbox(self, x0, x1, y0, y1, z0, z1, m, radius, segs=6, uv=None):
+        """Box whose vertical edges are rounded (table tops)."""
+        tmp = bmesh.new()
+        bmesh.ops.create_cube(tmp, size=1.0)
+        sx, sy, sz = (x1 - x0) / 1000, (y1 - y0) / 1000, (z1 - z0) / 1000
+        c = V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+        for v in tmp.verts:
+            v.co = Vector((v.co.x * sx + c.x, v.co.y * sy + c.y, v.co.z * sz + c.z))
+        vert = [e for e in tmp.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-6]
+        bmesh.ops.bevel(tmp, geom=vert, offset=radius / 1000, segments=segs, profile=0.5,
+                        affect="EDGES", clamp_overlap=True)
+        self._merge(tmp, m, uv)
+
+    def cyl(self, c, r, h0, h1, m, axis="z", segs=24, r2=None, smooth=True):
+        tmp = bmesh.new()
+        bmesh.ops.create_cone(tmp, cap_ends=True, cap_tris=False, segments=segs,
+                              radius1=r / 1000, radius2=(r if r2 is None else r2) / 1000,
+                              depth=abs(h1 - h0) / 1000)
+        if smooth:
+            for f in tmp.faces:
+                f.smooth = abs(f.normal.z) < 0.9
+        mid = (h0 + h1) / 2000
+        if h1 < h0:
+            for v in tmp.verts:
+                v.co.z = -v.co.z
+        for v in tmp.verts:
+            x, y, z = v.co
+            if axis == "z":
+                v.co = Vector((c[0] / 1000 + x, -c[1] / 1000 + y, mid + z))
+            elif axis == "x":
+                v.co = Vector((mid + z, -c[0] / 1000 + y, c[1] / 1000 + x))
+            else:
+                v.co = Vector((c[0] / 1000 + x, -mid - z, c[1] / 1000 + y))
+        self._merge(tmp, m)
+
+    def arc(self, cx, cy, r0, r1, a0, a1, z0, zf, m, segs=18):
+        tmp = bmesh.new()
+        rows = []
+        for i in range(segs + 1):
+            a = math.radians(a0 + (a1 - a0) * i / segs)
+            z1 = zf(math.degrees(a))
+            ring = [tmp.verts.new(V(cx + r * math.cos(a), cy + r * math.sin(a), z))
+                    for (r, z) in ((r0, z0), (r1, z0), (r1, z1), (r0, z1))]
+            rows.append(ring)
+        for i in range(segs):
+            A, B = rows[i], rows[i + 1]
+            for k in range(4):
+                k2 = (k + 1) % 4
+                f = tmp.faces.new((A[k], A[k2], B[k2], B[k]))
+                f.smooth = k in (1, 3)
+        tmp.faces.new(rows[0]); tmp.faces.new(rows[-1])
+        self._merge(tmp, m)
+
+    def prism_xz(self, pts, y0, y1, m):
+        tmp = bmesh.new()
+        A = [tmp.verts.new(V(x, y0, z)) for x, z in pts]
+        B = [tmp.verts.new(V(x, y1, z)) for x, z in pts]
+        tmp.faces.new(A); tmp.faces.new(B[::-1])
+        n = len(pts)
+        for i in range(n):
+            j = (i + 1) % n
+            tmp.faces.new((A[i], A[j], B[j], B[i]))
+        self._merge(tmp, m)
+
+    def quad(self, pts, m, uvs):
+        tmp = bmesh.new()
+        uv = tmp.loops.layers.uv.verify()
+        f = tmp.faces.new([tmp.verts.new(V(*p)) for p in pts])
+        for l, t in zip(f.loops, uvs):
+            l[uv].uv = t
+        self._merge(tmp, m, recalc=False)
+
+    def finish(self, loc=None, rot=0.0):
+        me = bpy.data.meshes.get(self.name)
+        if me:
+            me.name = self.name + "_old"
+        me = bpy.data.meshes.new(self.name)
+        self.bm.to_mesh(me)
+        self.bm.free()
+        for m in self.mats:
+            me.materials.append(m)
+        ob = bpy.data.objects.new(self.name, me)
+        self.col.objects.link(ob)
+        if loc is not None:  # built around a local origin, placed in the house
+            ob.location = V(loc[0], loc[1], 0)
+            ob.rotation_euler.z = math.radians(rot)
+        else:  # built in house coordinates: move origin to bottom-centre
+            xs = [v.co.x for v in me.vertices]; ys = [v.co.y for v in me.vertices]
+            zs = [v.co.z for v in me.vertices]
+            o = Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)))
+            for v in me.vertices:
+                v.co -= o
+            ob.location = o
+        return ob
+
+
+# ---------------------------------------------------------------- kitchen
+def fronts_y(p, M, x0, x1, y_a, y_b, z0, z1, rows=1, gap=2.5):
+    """Door/drawer fronts on a run whose fronts face +x (west wall run)."""
+    ya, yb = sorted((y_a, y_b))
+    h = (z1 - z0) / rows
+    for r in range(rows):
+        p.box(x0, x1, ya + gap, yb - gap, z0 + r * h + gap, z0 + (r + 1) * h - gap, M["front"], bevel=1.5, uv=0.9)
+
+
+def fronts_x(p, M, xa, xb, y0, y1, z0, z1, gap=2.5):
+    """A front on a run whose fronts face +y (south-facing joinery)."""
+    p.box(xa + gap, xb - gap, y0, y1, z0 + gap, z1 - gap, M["front"], bevel=1.5, uv=0.9)
+
+
+def ceiling_light(col, M, name, x, y):
+    p = Piece(name, col)
+    p.cyl((x, y), 240, 2585, 2600, M["gold"], segs=40)
+    p.cyl((x, y), 230, 2540, 2585, M["light"], segs=40)
+    p.finish()
+
+
+def build_kitchen(M):
+    C = clear_coll("kitchen")
+    # ---- west wall run: x 200..800, y 2510..6850 (washer at the north end)
+    p = Piece("obs_kitchen_run", C)
+    Y0, Y1 = 2510, 6850
+    p.box(200, 750, Y0, Y1, 0, 100, M["plinth"])
+    p.box(200, 780, Y0, Y1, 100, 870, M["gap"])
+    p.box(200, 800, Y0, Y0 + 18, 100, 870, M["front"])  # end panel by the washer
+    mods = [6850, 6230, 5730, 5510, 5010, 4520, 3530, 3060, 2528]
+    rows = [1, 3, 1, 1, 1, 2, 1, 1]
+    for i, r in enumerate(rows):
+        fronts_y(p, M, 782, 800, mods[i], mods[i + 1], 100, 870, rows=r)
+    # countertop with the sink opening (sink y 2770..3570, x 300..750)
+    S0, S1 = 2770, 3570
+    for (ya, yb) in ((Y0, S0), (S1, Y1)):
+        p.box(200, 820, ya, yb, 870, 900, M["counter"], bevel=1.5, uv=1.2)
+    p.box(200, 300, S0, S1, 870, 900, M["counter"], uv=1.2)
+    p.box(750, 820, S0, S1, 870, 900, M["counter"], uv=1.2)
+    # sink bowl
+    p.box(300, 750, S0, S1, 680, 690, M["steel"])
+    p.box(300, 310, S0, S1, 690, 900, M["steel"]); p.box(740, 750, S0, S1, 690, 900, M["steel"])
+    p.box(300, 750, S0, S0 + 10, 690, 900, M["steel"]); p.box(300, 750, S1 - 10, S1, 690, 900, M["steel"])
+    p.cyl((525, 3170), 25, 690, 692, M["iron"])
+    # tall gooseneck tap
+    p.cyl((250, 3420), 28, 900, 930, M["steel"])
+    p.cyl((250, 3420), 16, 930, 1310, M["steel"])
+    p.cyl((3420, 1310), 14, 236, 420, M["steel"], axis="x")
+    p.cyl((420, 3420), 16, 1300, 1225, M["steel"])
+    p.box(240, 300, 3460, 3470, 1060, 1150, M["steel"])  # lever
+    # 2-burner hob
+    p.box(300, 720, 4640, 5360, 900, 906, M["blackglass"], bevel=1)
+    for yc in (4820, 5180):
+        p.cyl((510, yc), 105, 906, 916, M["iron"], segs=6, smooth=False)
+        p.cyl((510, yc), 45, 916, 930, M["iron"])
+    p.finish()
+
+    # ---- west wall: backsplash, wall cabinets, hood
+    u = Piece("deco_kitchen_uppers", C)
+    u.box(200, 206, 3431, 6850, 900, 1590, M["splash"])
+    u.box(200, 206, 2560, 3431, 900, 1420, M["splash"])
+    secs = [(6850, 6163, 1590, 350), (6163, 5475, 1590, 350), (5475, 4963, 1800, 350),
+            (4963, 4444, 1800, 350), (4444, 3931, 1590, 350), (3931, 3431, 1590, 350),
+            (3431, 2413, 1420, 380)]
+    for (ya, yb, zb, d) in secs:
+        u.box(200, 200 + d - 18, yb, ya, zb, 2600, M["gap"])
+        u.box(200 + d - 18, 200 + d, yb + 2, ya - 2, zb + 2, 2598, M["front"], bevel=1.5, uv=0.9)
+        if zb < 1700:
+            u.box(200 + d - 60, 200 + d - 30, yb + 20, ya - 20, zb - 6, zb, M["led"])
+    u.box(200, 580, 4510, 5410, 1680, 1800, M["blackglass"], bevel=2)
+    u.box(260, 560, 4560, 5360, 1670, 1680, M["steel"])
+    u.finish()
+
+    # ---- washer, north end of the run
+    w = Piece("obs_washer", C)
+    w.box(220, 800, 1900, 2500, 0, 850, M["washer"], bevel=12)
+    w.box(800, 802, 1915, 2485, 770, 835, M["gap"])
+    w.box(802, 804, 2240, 2330, 785, 820, M["display"])
+    w.cyl((2200, 430), 205, 800, 812, M["steel"], axis="x", segs=40)
+    w.cyl((2200, 430), 170, 812, 822, M["washerdoor"], axis="x", segs=40)
+    w.cyl((2380, 800), 22, 804, 815, M["steel"], axis="x")
+    w.finish()
+
+    # ---- fridge against the south wall, facing north
+    f = Piece("obs_fridge", C)
+    f.box(1770, 2600, 6170, 6850, 0, 1800, M["fridge"], bevel=6)
+    for (xa, xb) in ((1772, 2183), (2187, 2598)):
+        f.box(xa, xb, 6140, 6170, 965, 1795, M["fridge"], bevel=4)
+        f.box(xa, xb, 6140, 6170, 25, 955, M["fridge"], bevel=4)
+    f.box(1850, 2120, 6122, 6138, 990, 1005, M["steel"])
+    f.box(2250, 2520, 6122, 6138, 990, 1005, M["steel"])
+    f.box(1850, 2120, 6122, 6138, 915, 930, M["steel"])
+    f.box(2250, 2520, 6122, 6138, 915, 930, M["steel"])
+    f.box(2060, 2130, 6136, 6140, 1500, 1620, M["display"])
+    f.finish()
+
+    # ---- joinery on the bathroom wall (y 3000, x 2000..3580), facing south.
+    # Open niche bay (x 2000..2980) in light oak + tall pantry in the east corner (x 2980..3580).
+    j = Piece("obs_bath_joinery", C)
+    NX0, NX1, TX1 = 2000, 2980, 3580
+    j.box(NX0, TX1, 3000, 3550, 0, 100, M["plinth"])
+    j.box(NX0, NX1, 3000, 3580, 100, 870, M["gap"])
+    for (z0, z1) in ((100, 357), (357, 613), (613, 870)):
+        fronts_x(j, M, NX0, NX1, 3580, 3600, z0, z1)
+    j.box(NX0, NX1, 3000, 3620, 870, 900, M["counter"], bevel=1.5, uv=1.2)
+    # niche lining: back, sides, top, floating shelf
+    j.box(NX0, NX1, 3000, 3015, 900, 1950, M["oak"], uv=1.0)
+    j.box(NX0, NX0 + 18, 3000, 3600, 900, 1950, M["oak"], uv=1.0)
+    j.box(NX1 - 18, NX1, 3000, 3600, 900, 1950, M["oak"], uv=1.0)
+    j.box(NX0, NX1, 3000, 3600, 1932, 1950, M["oak"], uv=1.0)
+    j.box(NX0 + 18, NX1 - 18, 3015, 3300, 1390, 1420, M["oak"], uv=1.0)
+    j.box(NX0 + 40, NX1 - 40, 3520, 3540, 1926, 1932, M["led"])
+    j.box(NX0 + 40, NX1 - 40, 3260, 3280, 1384, 1390, M["led"])
+    # uppers over the niche
+    j.box(NX0, NX1, 3000, 3580, 1950, 2600, M["gap"])
+    fronts_x(j, M, NX0, (NX0 + NX1) / 2, 3580, 3600, 1950, 2598)
+    fronts_x(j, M, (NX0 + NX1) / 2, NX1, 3580, 3600, 1950, 2598)
+    # tall pantry in the corner, floor to ceiling
+    j.box(NX1, TX1, 3000, 3580, 100, 2600, M["gap"])
+    fronts_x(j, M, NX1, TX1, 3580, 3600, 100, 1950)
+    fronts_x(j, M, NX1, TX1, 3580, 3600, 1950, 2598)
+    j.finish()
+
+    # plant on the shelf, storage jars on the counter
+    d = Piece("deco_niche_props", C)
+    d.cyl((2500, 3160), 85, 1420, 1560, M["pot"], r2=95)
+    for (dx, dy, dz, r) in ((0, 0, 1640, 110), (-80, 40, 1600, 80), (90, 30, 1590, 75), (20, 90, 1550, 70)):
+        d.cyl((2500 + dx, 3160 + dy), r, dz - r * 0.6, dz + r * 0.6, M["leaf"], r2=r * 0.4, segs=7, smooth=False)
+    for (x, h) in ((2300, 230), (2420, 190)):
+        d.cyl((x, 3200), 55, 900, 900 + h, M["clear"])
+        d.cyl((x, 3200), 50, 905, 900 + h * 0.7, M["grain"])
+        d.cyl((x, 3200), 57, 900 + h, 900 + h + 25, M["oak"])
+    d.finish()
+
+    ceiling_light(C, M, "ceil_light_k1", 1450, 3300)
+    ceiling_light(C, M, "ceil_light_k2", 1900, 5500)
+
+
+# ---------------------------------------------------------------- dining
+def build_chair(col, M, name, x, y, rot):
+    p = Piece(name, col, local=True)
+    for (lx, ly) in ((-195, -185), (195, -185), (-185, 195), (185, 195)):
+        p.cyl((lx, ly), 15, 0, 445, M["blackmetal"], r2=10, segs=12)
+    p.box(-235, 235, -230, 225, 440, 470, M["leather_taupe"], bevel=12)
+    p.box(-215, 215, -235, 200, 470, 505, M["leather_black"], bevel=14)
+    # wrap-around back shell: taupe outside, black lining inside; high at the centre
+    p.arc(0, -10, 228, 250, 12, 168, 455, lambda a: 650 + 200 * math.sin(math.radians(a)), M["leather_taupe"])
+    p.arc(0, -10, 210, 228, 18, 162, 500, lambda a: 640 + 185 * math.sin(math.radians(a)), M["leather_black"])
+    p.finish(loc=(x, y), rot=rot)
+
+
+def build_dining(M):
+    C = clear_coll("dining")
+    # ---- table, long axis east-west, centre (1550, 8600)
+    t = Piece("obs_table", C, local=True)
+    t.rbox(-800, 800, -450, 450, 735, 760, M["tabletop"], 70, uv=1.0)
+    t.box(-800, 800, -165, 165, 760, 762, M["runner"], uv=0.8)
+    t.box(-520, 520, -170, 170, 705, 735, M["blackmetal"], bevel=3)
+    for s in (-1, 1):
+        b, tp = 45 * s, 450 * s
+        t.prism_xz([(b - 14 * s, 30), (b + 14 * s, 30), (tp + 14 * s, 705), (tp - 14 * s, 705)][:: s], -150, 150, M["blackmetal"])
+    t.box(-360, 360, -200, 200, 10, 30, M["blackmetal"], bevel=4)
+    for (fx, fy) in ((-330, -170), (330, -170), (-330, 170), (330, 170)):
+        t.cyl((fx, fy), 14, 0, 10, M["blackmetal"], segs=10)
+    t.finish(loc=(1550, 8600))
+
+    build_chair(C, M, "obs_chair_1", 1150, 9180, 2)
+    build_chair(C, M, "obs_chair_2", 1950, 9200, -4)
+    build_chair(C, M, "obs_chair_3", 1150, 8020, 183)
+    build_chair(C, M, "obs_chair_4", 1950, 8000, 176)
+
+    # ---- vase with orange flowers on the runner
+    v = Piece("deco_vase", C, local=True)
+    v.cyl((0, 0), 60, 762, 790, M["pot"], r2=75)
+    v.cyl((0, 0), 75, 790, 850, M["pot"], r2=55)
+    for i, (dx, dy, h) in enumerate(((0, 0, 240), (30, 15, 200), (-30, 10, 215), (15, -30, 190), (-20, -25, 225))):
+        v.cyl((dx, dy), 3, 850, 850 + h - 60, M["leaf"], segs=6)
+        v.cyl((dx, dy), 14, 850 + h - 70, 850 + h, M["flower"], r2=3, segs=8)
+    for a in range(0, 360, 60):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        v.box(ca * 60 - 12, ca * 60 + 12, sa * 60 - 12, sa * 60 + 12, 850, 900, M["leaf"])
+    v.finish(loc=(1550, 8600))
+
+    # ---- 2 x 4 cube shelf against the south wall, open to the north
+    s = Piece("obs_shelf", C)
+    X0, X1, YB, YF, H = 220, 1020, 10130, 9800, 1180
+    s.box(X0, X1, YF, YB, 0, 18, M["shelf"]); s.box(X0, X1, YF, YB, H - 18, H, M["shelf"])
+    for xx in (X0, (X0 + X1) / 2 - 9, X1 - 18):
+        s.box(xx, xx + 18, YF, YB, 0, H, M["shelf"])
+    for k in range(1, 4):
+        z = k * H / 4
+        s.box(X0, X1, YF, YB, z - 9, z + 9, M["shelf"])
+    s.box(X0, X1, YB - 6, YB, 0, H, M["shelf"])
+    s.box(260, 560, 9830, 10100, 18, 230, M["red"], bevel=8)
+    s.box(660, 960, 9840, 10100, 304, 470, M["blue"], bevel=8)
+    s.cyl((330, 9950), 35, 305, 520, M["clear"]); s.cyl((420, 9960), 30, 305, 480, M["teal"])
+    s.cyl((760, 9930), 90, 600, 640, M["teal"]); s.cyl((330, 9930), 95, 600, 620, M["red"])
+    s.box(700, 980, 9850, 10100, 18, 200, M["teal"], bevel=6)
+    s.finish()
+
+    # ---- the painting on the west wall
+    pnt = Piece("deco_painting", C)
+    yc, w, z0, z1 = 8650, 870, 1070, 2270
+    pnt.box(200, 223, yc - w / 2, yc + w / 2, z0, z1, M["canvas"])
+    pnt.quad([(224, yc + w / 2, z0), (224, yc - w / 2, z0), (224, yc - w / 2, z1), (224, yc + w / 2, z1)],
+             M["painting"], [(0, 0), (1, 0), (1, 1), (0, 1)])
+    pnt.finish()
+
+    # ---- wall clock above the hatch (north wall, facing south)
+    c = Piece("deco_clock", C)
+    c.cyl((1200, 2150), 170, 6950, 6995, M["clockrim"], axis="y", segs=40)
+    c.cyl((1200, 2150), 145, 6995, 7000, M["clockface"], axis="y", segs=40)
+    c.box(1195, 1205, 7000, 7004, 2150, 2250, M["blackmetal"])
+    c.box(1200, 1270, 7004, 7008, 2140, 2150, M["blackmetal"])
+    c.finish()
+
+    # ---- wall fan, high on the south wall, blowing north
+    fan = Piece("deco_fan", C)
+    fan.box(2940, 3060, 10100, 10130, 2080, 2260, M["blackmetal"], bevel=4)
+    fan.cyl((3000, 2200), 60, 10100, 9950, M["blackmetal"], axis="y")
+    for a in (90, 210, 330):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        fan.box(3000 + ca * 110 - 45, 3000 + ca * 110 + 45, 9905, 9915, 2200 + sa * 110 - 45, 2200 + sa * 110 + 45, M["blackmetal"])
+    fan.cyl((3000, 2200), 230, 9960, 9850, M["fanguard"], axis="y", segs=32)
+    fan.finish()
+
+    ceiling_light(C, M, "ceil_light_d1", 1890, 8540)
+
+
+# ---------------------------------------------------------------- export
+def export(colname):
+    vl = SC.view_layers[0]
+    objs = list(coll(colname).objects)
+    for o in SC.objects:
+        o.select_set(False, view_layer=vl)
+    for o in objs:
+        o.select_set(True, view_layer=vl)
+    vl.objects.active = objs[0]
+    with bpy.context.temp_override(scene=SC, view_layer=vl, active_object=objs[0],
+                                   selected_objects=objs):
+        bpy.ops.export_scene.gltf(filepath=MODELS + "/" + colname + ".glb", export_format="GLB",
+                                  use_selection=True, use_active_scene=True, export_apply=True,
+                                  export_yup=True, export_image_format="AUTO",
+                                  export_lights=False, export_cameras=False)
+
+
+def run(which=("kitchen", "dining"), do_export=True):
+    M = build_materials()
+    if "kitchen" in which:
+        build_kitchen(M)
+    if "dining" in which:
+        build_dining(M)
+    if do_export:
+        for w in which:
+            export(w)
+    return M

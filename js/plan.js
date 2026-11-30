@@ -1,0 +1,101 @@
+// House layout, read off the 1993 floor plan (millimetres).
+// x = east, y = south (down the drawing), z = up. Interior faces are approximate (±50 mm):
+// measure on site and adjust here — everything else is built from these numbers.
+
+export const CEIL = 2600;
+
+const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+
+// kind: window | hatch | door | opening | glassfixed     sill/head in mm above floor
+export const WALLS = [
+  // ---------- exterior
+  { a: [100, 1750], b: [100, 10230], t: 200 },                                   // west: kitchen + dining
+  { a: [0, 100], b: [2050, 100], t: 200, h: 1000 },                               // yard parapet
+  { a: [100, 100], b: [100, 1750], t: 200, h: 1000 },
+  { a: [100, 1800], b: [2050, 1800], t: 100, openings: [                          // kitchen window wall
+    { from: 650, to: 1900, sill: 950, head: 2200, kind: 'window', trim: 'wood' }] },
+  { a: [2050, 300], b: [2050, 3000], t: 100 },
+  { a: [2000, 300], b: [11650, 300], t: 200, openings: [                          // north facade
+    { from: 2350, to: 3250, sill: 1500, head: 2100, kind: 'window' },
+    { from: 3950, to: 4950, sill: 1500, head: 2100, kind: 'window' },
+    { from: 5700, to: 7800, sill: 900, head: 2100, kind: 'window' },
+    { from: 8900, to: 11000, sill: 900, head: 2100, kind: 'window' }] },
+  { a: [11550, 300], b: [11550, 13300], t: 200, openings: [                       // east facade
+    { from: 2600, to: 5300, sill: 900, head: 2100, kind: 'window' },
+    { from: 6300, to: 8450, sill: 900, head: 2100, kind: 'window' },
+    { from: 9600, to: 12400, sill: 900, head: 2100, kind: 'window' }] },
+  { a: [3530, 13300], b: [11650, 13300], t: 200, openings: [                      // south facade
+    { from: 4300, to: 7900, sill: 900, head: 2100, kind: 'window' },
+    { from: 9000, to: 11000, sill: 900, head: 2100, kind: 'window' }] },
+  // ---------- balcony parapets
+  { a: [1750, 13300], b: [3630, 13300], t: 200, h: 1050 },
+  { a: [100, 11650], b: [1750, 13300], t: 200, h: 1050 },
+  { a: [100, 10230], b: [100, 11650], t: 200, h: 1050 },
+  // ---------- interior
+  { a: [100, 6900], b: [3630, 6900], t: 100, openings: [                          // kitchen | dining
+    { from: 900, to: 1500, sill: 1150, head: 1800, kind: 'hatch' },
+    { from: 2680, to: 3480, sill: 0, head: 2100, kind: 'door' }] },
+  { a: [3630, 2900], b: [3630, 6900], t: 100 },                                   // kitchen east (solid)
+  { a: [3630, 6900], b: [3630, 13300], t: 100, openings: [                        // dining + balcony east
+    { from: 7860, to: 9365, sill: 0, head: 2400, kind: 'opening' },
+    { from: 10500, to: 11700, sill: 0, head: 2200, kind: 'glassfixed' },
+    { from: 11700, to: 12900, sill: 0, head: 2200, kind: 'opening' }] },
+  { a: [100, 10180], b: [3630, 10180], t: 100 },                                  // dining | balcony
+  { a: [2000, 2950], b: [3630, 2950], t: 100 },                                   // bathroom | kitchen
+  { a: [3630, 300], b: [3630, 2950], t: 150 },
+  { a: [3630, 3725], b: [5130, 3725], t: 1850 },                                  // old store, now solid
+  { a: [3630, 2850], b: [5350, 2850], t: 100 },
+  { a: [5350, 300], b: [5350, 2850], t: 100, openings: [
+    { from: 1300, to: 2100, sill: 0, head: 2100, kind: 'door' }] },
+  { a: [5130, 2800], b: [5130, 6000], t: 100 },
+  { a: [5080, 6000], b: [8350, 6000], t: 100, openings: [
+    { from: 5180, to: 6000, sill: 0, head: 2100, kind: 'door' }] },
+  { a: [8350, 300], b: [8350, 6000], t: 150 },
+  { a: [8350, 6000], b: [11550, 6000], t: 100, openings: [
+    { from: 8450, to: 9300, sill: 0, head: 2100, kind: 'door' }] },
+  { a: [8300, 8750], b: [11550, 8750], t: 100, openings: [
+    { from: 8450, to: 9300, sill: 0, head: 2100, kind: 'door' }] },
+  { a: [8300, 8750], b: [8300, 13300], t: 150 },
+];
+
+// floor: key into FLOOR_SLOTS.  spawn: [x, y, facing°] (0 = north, 90 = east)
+export const ROOMS = [
+  { id: 'kitchen', name: 'Kitchen', floor: 'kitchen', spawn: [3080, 6350, 0],
+    poly: [[200, 1850], [2000, 1850], [2000, 3000], [3580, 3000], [3580, 6850], [200, 6850]] },
+  { id: 'dining', name: 'Dining', floor: 'living', spawn: [3350, 8650, 270], poly: rect(200, 6950, 3580, 10130) },
+  { id: 'living', name: 'Living', floor: 'living', spawn: [6200, 10000, 0], lights: [[6000, 7400], [6000, 11000]],
+    poly: [[3680, 4650], [5080, 4650], [5080, 6050], [11450, 6050], [11450, 8700], [8250, 8700], [8250, 13200], [3680, 13200]] },
+  { id: 'master', name: 'Main bedroom', floor: 'bedroom', spawn: [5600, 5200, 0], lights: [[6800, 3200]],
+    poly: [[5400, 400], [8275, 400], [8275, 5950], [5180, 5950], [5180, 2900], [5400, 2900]] },
+  { id: 'bed2', name: 'Bedroom 2', floor: 'bedroom', spawn: [8875, 5300, 0], lights: [[9900, 3200]], poly: rect(8425, 400, 11450, 5950) },
+  { id: 'bed3', name: 'Bedroom 3', floor: 'bedroom', spawn: [8875, 9400, 180], lights: [[9900, 11000]], poly: rect(8375, 8800, 11450, 13200) },
+  { id: 'bath2', name: 'Main bath', floor: 'bath', spawn: [4900, 1700, 270], lights: [[4500, 1600]], poly: rect(3705, 400, 5300, 2800) },
+  { id: 'bath1', name: 'Bathroom', floor: 'bath', poly: rect(2100, 400, 3555, 2900), noVisit: true },
+  { id: 'balcony', name: 'Balcony', floor: 'outdoor', spawn: [3200, 12300, 270],
+    poly: [[200, 10230], [3580, 10230], [3580, 13200], [1750, 13200], [200, 11650]] },
+  { id: 'yard', name: 'Yard', floor: 'outdoor', poly: rect(200, 200, 2000, 1750), noVisit: true },
+];
+
+export const START = { x: 3080, y: 7350, facing: 0 };   // in the dining room, at the kitchen doorway
+
+// ---------- finishes
+export const FLOOR_OPTIONS = {
+  stoneR11:   { name: 'Warm grey stone, matt', note: 'Porcelain · R11 anti-slip · 600 × 600', base: '#8b857c', grout: '#6c675f', size: [0.6, 0.6], rough: 0.88, speck: 0.12, cloud: 0.06 },
+  charcoalR10:{ name: 'Charcoal concrete, matt', note: 'Porcelain · R10 anti-slip · 600 × 600', base: '#5c5a57', grout: '#464441', size: [0.6, 0.6], rough: 0.86, speck: 0.05, cloud: 0.1 },
+  terrazzoR10:{ name: 'Greige terrazzo, honed', note: 'Porcelain · R10 anti-slip · 600 × 600', base: '#a29a8f', grout: '#878075', size: [0.6, 0.6], rough: 0.72, chips: true },
+  slateR11:   { name: 'Dark slate, textured', note: 'Porcelain · R11 anti-slip · 300 × 600', base: '#45494c', grout: '#2e3134', size: [0.6, 0.3], rough: 0.92, speck: 0.08, cloud: 0.12 },
+  marble:     { name: 'Polished white marble-look', note: 'As in the render · glossy, slippery when wet', base: '#ebeae7', grout: '#d6d4cf', size: [0.6, 0.6], rough: 0.12, veins: true },
+  ceramic:    { name: 'White ceramic (current)', note: 'The existing dining & living tiles', base: '#e8e6e1', grout: '#c4c0b9', size: [0.6, 0.6], rough: 0.32, cloud: 0.03 },
+};
+
+export const FLOOR_SLOTS = {
+  kitchen: { label: 'Kitchen floor', default: 'stoneR11', options: ['stoneR11', 'charcoalR10', 'terrazzoR10', 'slateR11', 'marble'] },
+  living: { label: 'Dining & living floor', default: 'ceramic', options: ['ceramic', 'stoneR11', 'charcoalR10', 'terrazzoR10', 'marble'] },
+};
+
+export const CABINET_OPTIONS = {
+  white: { name: 'Warm white, matt', color: '#e6e1d6' },
+  oak: { name: 'Light oak', color: '#ffffff', map: 'textures/oak.jpg' },
+  sage: { name: 'Sage green', color: '#a7b19c' },
+  greige: { name: 'Greige', color: '#c9c0b2' },
+};
