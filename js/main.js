@@ -424,7 +424,7 @@ for (const A of alcoveSpecs) {
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(r * 0.82, 28), b.material);
     bottom.rotation.x = -Math.PI / 2; bottom.position.set(x, RISE + PLINTH + 0.004, z); house.add(bottom);
   };
-  bucket(a0 + 1340, '#c23a2c', 0.15); bucket(a0 + 1600, '#2f6db5', 0.16);
+  bucket(a0 + 1150, '#f2f1ee', 0.15); bucket(a0 + 1530, '#f2f1ee', 0.16);   // two white buckets, spaced apart
 }
 function floorY(x, z) {
   if (x > RAMP.x0 - 0.05 && x < RAMP.x1 + 0.05 && z > RAMP.z0 - 0.02 && z < RAMP.z2) {
