@@ -195,8 +195,11 @@ def build_materials():
     M["doorleaf"] = mat("Door leaf", (0.62, 0.60, 0.57), 0.5)
     M["greylam"] = mat("Grey laminate", (0.2, 0.2, 0.2), 0.45)
     M["brass"] = mat("Burner brass", (0.55, 0.42, 0.22), 0.4, 1.0)
+    M["beige"] = mat("Beige handle", (0.62, 0.45, 0.30), 0.5)
+    M["blackplastic"] = mat("Black plastic", (0.018, 0.018, 0.02), 0.45)
     M["towel"] = mat("Tea towel", (0.30, 0.42, 0.55), 0.95)
     M["pvcwhite"] = mat("White PVC", (0.84, 0.84, 0.82), 0.35)
+    M["sinkblack"] = mat("Black granite sink", (0.018, 0.018, 0.02), 0.35)
     M["pvc"] = mat("PVC pipe", (0.55, 0.56, 0.58), 0.45)
     M["interior"] = mat("Cabinet interior", (0.58, 0.57, 0.54), 0.7)
     M["tray"] = mat("Drawer tray", (0.70, 0.70, 0.69), 0.6)
@@ -351,7 +354,7 @@ class Piece:
             l[uv].uv = t
         self._merge(tmp, m, recalc=False)
 
-    def finish(self, loc=None, rot=0.0, origin=None):
+    def finish(self, loc=None, rot=0.0, origin=None, tilt=0.0):
         me = bpy.data.meshes.get(self.name)
         if me:
             me.name = self.name + "_old"
@@ -363,8 +366,9 @@ class Piece:
         ob = bpy.data.objects.new(self.name, me)
         self.col.objects.link(ob)
         if loc is not None:  # built around a local origin, placed in the house
-            ob.location = V(loc[0], loc[1], 0)
+            ob.location = V(loc[0], loc[1], loc[2] if len(loc) > 2 else 0)
             ob.rotation_euler.z = math.radians(rot)
+            ob.rotation_euler.x = math.radians(tilt)   # positive leans the top towards +y (south)
         else:  # built in house coordinates: move origin to bottom-centre
             xs = [v.co.x for v in me.vertices]; ys = [v.co.y for v in me.vertices]
             zs = [v.co.z for v in me.vertices]
@@ -391,16 +395,18 @@ def _name(prefix, kind):
     return "%s_%s_%02d" % (prefix, kind, _count[k])
 
 
-def carcass(p, M, x0, x1, y0, y1, z0, z1, face, mat=None, shelves=1, bottom=True):
+def carcass(p, M, x0, x1, y0, y1, z0, z1, face, mat=None, shelves=1, bottom=True, top=True, sides_z1=None):
     """Hollow cabinet box open on one side ('+x', '+y' or '-y')."""
     T = 18
     m = mat or M["interior"]
     if bottom:
         p.box(x0, x1, y0, y1, z0, z0 + T, m)
-    p.box(x0, x1, y0, y1, z1 - T, z1, m)
+    if top:
+        p.box(x0, x1, y0, y1, z1 - T, z1, m)
     if face == "+x":
-        p.box(x0, x0 + T, y0, y1, z0, z1, m)
-        p.box(x0, x1, y0, y0 + T, z0, z1, m); p.box(x0, x1, y1 - T, y1, z0, z1, m)
+        zs = sides_z1 or z1
+        p.box(x0, x0 + T, y0, y1, z0, zs, m)
+        p.box(x0, x1, y0, y0 + T, z0, zs, m); p.box(x0, x1, y1 - T, y1, z0, zs, m)
     else:
         back = (y0, y0 + T) if face == "+y" else (y1 - T, y1)
         p.box(x0, x1, back[0], back[1], z0, z1, m)
@@ -549,7 +555,8 @@ def build_kitchen(M):
     rows = [1, 3, 1, 1, 1, 2, 1, 1]
     for i, r in enumerate(rows):
         ya, yb = sorted((mods[i], mods[i + 1]))
-        carcass(p, M, 200, 780, ya, yb, 100, 870, "+x", shelves=0 if i in (2, 6, 7) else (1 if r == 1 else 0))
+        carcass(p, M, 200, 780, ya, yb, 100, 870, "+x", shelves=0 if i in (2, 6, 7) else (1 if r == 1 else 0),
+                top=i not in (6, 7), sides_z1=630 if i in (6, 7) else None)
         if i == 2:
             sauce_pullout(C, M, 782, 800, ya, yb, 100, 870)
         else:
@@ -560,13 +567,15 @@ def build_kitchen(M):
         p.box(200, 820, ya, yb, 870, 900, M["counter"], bevel=1.5, uv=1.2)
     p.box(200, 300, S0, S1, 870, 900, M["counter"], uv=1.2)
     p.box(750, 820, S0, S1, 870, 900, M["counter"], uv=1.2)
-    # sink bowl
-    p.box(300, 750, S0, S1, 680, 690, M["steel"])
-    p.box(300, 310, S0, S1, 690, 900, M["steel"]); p.box(740, 750, S0, S1, 690, 900, M["steel"])
-    p.box(300, 750, S0, S0 + 10, 690, 900, M["steel"]); p.box(300, 750, S1 - 10, S1, 690, 900, M["steel"])
-    p.cyl((525, 3170), 25, 690, 692, M["iron"])
+    # black undermount sink: the bowl sits below the worktop, so the stone edge steps down into it
+    p.box(282, 768, S0 - 18, S1 + 18, 640, 660, M["sinkblack"])
+    p.box(282, 300, S0 - 18, S1 + 18, 660, 870, M["sinkblack"]); p.box(750, 768, S0 - 18, S1 + 18, 660, 870, M["sinkblack"])
+    p.box(282, 768, S0 - 18, S0, 660, 870, M["sinkblack"]); p.box(282, 768, S1, S1 + 18, 660, 870, M["sinkblack"])
+    p.box(300, 750, S0, S1, 660, 662, M["sinkblack"])
+    p.cyl((525, 3170), 42, 662, 665, M["chrome"], segs=24)
+    p.cyl((525, 3170), 30, 665, 667, M["iron"], segs=24)
     # plumbing in the under-sink cabinet: tailpiece, P-trap into the wall, angle valves + hoses
-    p.cyl((525, 3170), 21, 680, 500, M["pvc"])
+    p.cyl((525, 3170), 21, 640, 500, M["pvc"])
     p.cyl((3170, 500), 21, 525, 400, M["pvc"], axis="x")
     p.cyl((400, 3170), 21, 500, 610, M["pvc"])
     p.cyl((3170, 610), 21, 400, 218, M["pvc"], axis="x")
@@ -639,6 +648,49 @@ def build_kitchen(M):
         ws.box(200, 550, 1850, 2413, z - 25, z, M["greylam"], bevel=1.5)
     ws.finish()
 
+    # detergent on the lower shelf, a trailing Monstera adansonii in a pot on the upper shelf
+    dg = Piece("deco_detergent", C)
+    dg.rbox(240, 420, 1900, 2030, 1450, 1720, M["blue"], 25, segs=4)            # big detergent bottle
+    dg.box(300, 360, 1915, 2015, 1720, 1760, M["blue"], bevel=6)
+    dg.cyl((300, 1965), 22, 1720, 1745, M["pot"], segs=14)
+    dg.rbox(240, 400, 2060, 2170, 1450, 1680, M["flower"], 22, segs=4)          # softener
+    dg.cyl((320, 2115), 18, 1680, 1700, M["pot"], segs=12)
+    dg.rbox(250, 430, 2220, 2380, 1450, 1560, M["pot"], 20, segs=4)             # pod tub
+    dg.finish()
+    pl = Piece("deco_monstera", C)
+    pl.cyl((380, 2130), 95, 1850, 1990, M["pot"], r2=110, segs=24)              # pot
+    pl.cyl((380, 2130), 92, 1975, 1985, M["iron"], segs=24)                      # soil
+    import random as _r
+    rng = _r.Random(7)
+    for k in range(9):                                                           # leaves on top
+        a = k * 40
+        lx = 380 + math.cos(math.radians(a)) * rng.uniform(40, 110)
+        ly = 2130 + math.sin(math.radians(a)) * rng.uniform(40, 110)
+        lz = rng.uniform(2010, 2130)
+        pl.cyl((lx, ly), rng.uniform(40, 60), lz, lz + 6, M["leaf"], segs=9, smooth=False)
+        pl.cyl((lx, ly), 3, 1980, lz, M["leaf"], segs=5, smooth=False)
+    for (vy, drop) in ((1990, 420), (2120, 560), (2260, 360), (2360, 480)):     # vines trailing over the edge
+        pl.cyl((540, vy), 4, 1850 - drop, 1990, M["leaf"], segs=5, smooth=False)
+        z = 1960
+        while z > 1850 - drop:
+            side = rng.choice((-1, 1))
+            pl.box(546, 556, vy + side * 8, vy + side * 60, z - 35, z + 10, M["leaf"])
+            z -= rng.uniform(70, 110)
+    pl.finish()
+
+    # ---- broom + dustpan in the low wall recess right of the washer, leaning out of it
+    br = Piece("deco_broom", C, local=True)
+    br.box(-130, 130, -27, 27, 20, 95, M["blue"], bevel=8)                      # broom head
+    br.box(-122, 122, -22, 22, 0, 22, M["iron"])                                # bristles
+    br.cyl((0, 0), 12, 95, 1250, M["steel"], segs=10)                           # handle
+    br.cyl((0, 0), 15, 1250, 1280, M["red"], segs=10)
+    br.finish(loc=(1000, 1480, 80), tilt=38)
+    dp = Piece("deco_dustpan", C, local=True)
+    dp.box(-130, 130, 0, 110, 0, 40, M["red"], bevel=6)
+    dp.box(-130, 130, 0, 15, 40, 140, M["red"], bevel=4)
+    dp.cyl((0, 8), 11, 140, 880, M["steel"], segs=10)
+    dp.finish(loc=(1280, 1420, 80), tilt=30)
+
     # ---- washer, north end of the run
     w = Piece("obs_washer", C)
     w.box(220, 800, 1900, 2500, 0, 850, M["washer"], bevel=12)
@@ -658,20 +710,25 @@ def build_kitchen(M):
     f.box(FX1 - 30, FX1 - 18, FY0, FY1 - 18, 18, FH - 18, M["fridgein"])
     f.box(FX0 + 18, FX1 - 18, FY0, FY1 - 18, 18, 60, M["fridgein"])
     f.box(FX0 + 18, FX1 - 18, FY0, FY1 - 18, FH - 60, FH - 18, M["fridgein"])
-    f.box(FX0 + 30, FX1 - 30, FY0 + 20, FY1 - 50, 1480, 1500, M["fridgein"])          # freezer box floor
-    for z in (560, 900, 1200):
+    f.box(FX0 + 18, FX1 - 18, FY0, FY1 - 18, 1262, 1300, M["fridgein"])          # divider: freezer above
+    f.box(FX0 + 30, FX1 - 30, FY0 + 30, FY1 - 50, 1560, 1568, M["clear"])
+    for z in (480, 760, 1010):
         f.box(FX0 + 30, FX1 - 30, FY0 + 30, FY1 - 50, z - 4, z + 4, M["clear"])
     f.box(FX0 + 40, FX1 - 40, FY0 + 40, FY1 - 60, 70, 300, M["clear"])                # crisper
     f.finish()
 
-    def fridge_extra(q):
-        q.box(FX0 + 35, FX0 + 55, FY0 - 55, FY0 - 30, 900, 1500, M["steel"])            # vertical handle
-        q.box(FX0 + 40, FX0 + 50, FY0 - 30, FY0 - 25, 900, 910, M["steel"])
-        q.box(FX0 + 40, FX0 + 50, FY0 - 30, FY0 - 25, 1490, 1500, M["steel"])
-        q.box(FX1 - 120, FX1 - 50, FY0 - 32, FY0 - 30, 1650, 1700, M["steel"])           # badge
+    def handle_v(z0, z1):
+        def h(q):
+            q.box(FX0 + 35, FX0 + 55, FY0 - 55, FY0 - 30, z0, z1, M["steel"])
+            q.box(FX0 + 40, FX0 + 50, FY0 - 30, FY0 - 25, z0, z0 + 10, M["steel"])
+            q.box(FX0 + 40, FX0 + 50, FY0 - 30, FY0 - 25, z1 - 10, z1, M["steel"])
+        return h
 
-    front(C, M, "k_fridge", FX0 + 2, FX1 - 2, FY0 - 30, FY0, 15, FH - 5, "door", (0, -1),
-          hinge=(FX1 - 2, FY0 - 30), mat="fridge", extra=fridge_extra)
+    # top freezer door + bottom chiller door, both hinged on the east side
+    front(C, M, "k_fridge", FX0 + 2, FX1 - 2, FY0 - 30, FY0, 1298, FH - 5, "door", (0, -1),
+          hinge=(FX1 - 2, FY0 - 30), mat="fridge", extra=handle_v(1320, 1480))
+    front(C, M, "k_fridge", FX0 + 2, FX1 - 2, FY0 - 30, FY0, 15, 1292, "door", (0, -1),
+          hinge=(FX1 - 2, FY0 - 30), mat="fridge", extra=handle_v(980, 1260))
 
     # magnetic towel rack on the fridge's right side (west side panel, as seen from the front)
     tw = Piece("deco_fridge_towel_rack", C)
@@ -704,7 +761,9 @@ def build_kitchen(M):
     for (z0, z1) in ((100, 357), (357, 613), (613, 870)):
         fronts_south(C, M, "k_niche", NX0, MID, 3580, 3600, z0, z1, "drawer")
     fronts_south(C, M, "k_niche", MID, NX1, 3580, 3600, 100, 357, "drawer")
-    fronts_south(C, M, "k_niche", MID, NX1, 3580, 3600, 357, 870, "door", hinge="right")
+    QM = (MID + NX1) / 2   # a pair of doors above the bottom drawer, like the cabinets overhead
+    fronts_south(C, M, "k_niche", MID, QM, 3580, 3600, 357, 870, "door", hinge="left")
+    fronts_south(C, M, "k_niche", QM, NX1, 3580, 3600, 357, 870, "door", hinge="right")
     j.box(NX0, NX1, 3000, 3620, 870, 900, M["counter"], bevel=1.5, uv=1.2)
     # niche lining: back, east side, top, floating shelf.
     # The west end is left open so the niche opens towards the sink run.
@@ -728,11 +787,41 @@ def build_kitchen(M):
     d.cyl((2600, 3160), 85, 1420, 1560, M["pot"], r2=95)
     for (dx, dy, dz, r) in ((0, 0, 1640, 110), (-80, 40, 1600, 80), (90, 30, 1590, 75), (20, 90, 1550, 70)):
         d.cyl((2600 + dx, 3160 + dy), r, dz - r * 0.6, dz + r * 0.6, M["leaf"], r2=r * 0.4, segs=7, smooth=False)
-    for (x, h) in ((3150, 230), (3270, 190)):
-        d.cyl((x, 3200), 55, 900, 900 + h, M["clear"])
-        d.cyl((x, 3200), 50, 905, 900 + h * 0.7, M["grain"])
-        d.cyl((x, 3200), 57, 900 + h, 900 + h + 25, M["oak"])
     d.finish()
+
+    # countertop appliances in the open niche (from the current-kitchen photo) + a double socket
+    ap = Piece("deco_appliances", C)
+    # steamer: black/steel base, two clear tiers, clear lid
+    ap.rbox(2110, 2430, 3080, 3330, 900, 995, M["steel"], 30, segs=4)            # stainless base
+    ap.rbox(2105, 2435, 3075, 3335, 985, 997, M["blackplastic"], 32, segs=4)
+    ap.box(2250, 2290, 3330, 3346, 925, 965, M["blackplastic"], bevel=6)        # dial
+    ap.cyl((2270, 3200), 70, 1165, 1215, M["pot"], r2=45, segs=24)             # white bowl in the top tier
+    ap.rbox(2125, 2415, 3095, 3315, 990, 1135, M["clear"], 35, segs=4)
+    ap.rbox(2135, 2405, 3105, 3305, 1135, 1265, M["clear"], 35, segs=4)
+    ap.rbox(2130, 2410, 3100, 3310, 1265, 1290, M["clear"], 38, segs=4)
+    ap.cyl((2270, 3205), 22, 1290, 1320, M["blackplastic"], segs=16)
+    # air fryer: black body, front drawer handle, control panel on top
+    ap.rbox(2510, 2810, 3060, 3380, 900, 1215, M["blackplastic"], 55, segs=6)
+    ap.box(2550, 2770, 3380, 3384, 950, 1120, M["blackglass"])
+    ap.box(2645, 2675, 3384, 3420, 960, 1110, M["beige"], bevel=8)              # beige pull handle
+    for x in (2610, 2710):
+        ap.box(x - 18, x + 18, 3360, 3392, 1170, 1200, M["blackplastic"], bevel=8)  # two dials
+    ap.box(2560, 2760, 3200, 3360, 1215, 1218, M["blackglass"])
+    ap.cyl((2600, 3290), 12, 1218, 1224, M["brass"], segs=12); ap.cyl((2720, 3290), 12, 1218, 1224, M["brass"], segs=12)
+    # kettle on its base, and a clear water jug
+    ap.cyl((3020, 3200), 95, 900, 918, M["blackplastic"], segs=28)            # kettle base + body
+    ap.cyl((3020, 3200), 80, 918, 1170, M["blackplastic"], r2=70, segs=28)
+    ap.cyl((3020, 3200), 30, 1170, 1185, M["iron"], segs=16)
+    ap.box(3095, 3115, 3185, 3215, 960, 1140, M["blackplastic"], bevel=4)
+    ap.cyl((2880, 3160), 55, 900, 1160, M["blackplastic"], segs=24)            # black flask
+    ap.cyl((2880, 3160), 40, 1160, 1185, M["iron"], segs=20)
+    ap.cyl((3170, 3270), 48, 900, 1140, M["clear"], segs=24)
+    ap.cyl((3170, 3270), 40, 1140, 1170, M["pot"], segs=20)
+    # double socket on the niche back panel
+    ap.box(2700, 2846, 3015, 3025, 1000, 1086, M["ceramic"], bevel=2)
+    for x in (2725, 2785):
+        ap.box(x, x + 36, 3025, 3029, 1020, 1066, M["ceramic"], bevel=1)
+    ap.finish()
 
     # light switches on the east wall (1E), shoulder height, just inside the doorway
     sw = Piece("deco_light_switches", C)

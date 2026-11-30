@@ -12,7 +12,7 @@ export const WALLS = [
   { a: [100, 1750], b: [100, 10230], t: 200 },                                   // west: kitchen + dining
   { a: [100, 1800], b: [2050, 1800], t: 100, openings: [                          // kitchen window wall
     { from: 650, to: 1900, sill: 950, head: 2200, kind: 'window', trim: 'grey',
-      alcove: { from: 800, to: 1800, top: 800, depth: 400, side: -1 } }] },          // bucket recess under the window
+      alcove: { from: 800, to: 1950, top: 800, depth: 400, side: -1 } }] },          // bucket recess under the window
   { a: [2050, 300], b: [2050, 3000], t: 100, openings: [                          // toilet door off the kitchen recess
     { from: 2150, to: 2850, sill: 0, head: 2100, kind: 'door', leaf: 'trifold', foldTo: 'right' }] },
   { a: [2000, 300], b: [11650, 300], t: 200, openings: [                          // north facade

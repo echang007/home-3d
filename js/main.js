@@ -423,7 +423,7 @@ for (const A of alcoveSpecs) {
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(r * 0.82, 28), b.material);
     bottom.rotation.x = -Math.PI / 2; bottom.position.set(x, RISE + PLINTH + 0.004, z); house.add(bottom);
   };
-  bucket(a0 + 230, '#c23a2c', 0.15); bucket(a0 + 560, '#2f6db5', 0.16);
+  bucket(a0 + 760, '#c23a2c', 0.15); bucket(a0 + 1020, '#2f6db5', 0.16);
 }
 function floorY(x, z) {
   if (x > RAMP.x0 - 0.05 && x < RAMP.x1 + 0.05 && z > RAMP.z0 - 0.02 && z < RAMP.z2) {
@@ -998,16 +998,16 @@ function hideHint() { hint.classList.add('gone'); clearTimeout(hintTimer); }
 // same way every load (floor, walls, openings, then furniture by name), so they stay stable.
 const FRIENDLY = [
   [/^k_base_door/, 'Base cabinet door'], [/^k_base_drawer/, 'Base drawer'], [/^k_wall_door/, 'Wall cabinet door'],
-  [/^k_fridge_door/, 'Fridge door'], [/^k_fridge_drawer/, 'Freezer drawer'], [/^k_niche_drawer/, 'Niche unit drawer'],
+  [/^k_fridge_door_01/, 'Freezer door (top)'], [/^k_fridge_door_02/, 'Chiller door (bottom)'], [/^k_fridge_door/, 'Fridge door'], [/^k_fridge_drawer/, 'Freezer drawer'], [/^k_niche_drawer/, 'Niche unit drawer'],
   [/^k_niche_door/, 'Niche unit upper door'], [/^k_pantry_door/, 'Pantry door'], [/^obs_kitchen_run/, 'Counter, sink & hob run'],
   [/^deco_kitchen_uppers/, 'Wall cabinets, hood & backsplash'], [/^obs_bath_joinery/, 'Oak niche unit & pantry'],
-  [/^deco_niche_props/, 'Plant & jars'], [/^obs_washer/, 'Washing machine'], [/^obs_fridge/, 'Fridge'],
+  [/^deco_niche_props/, 'Plant'], [/^obs_washer/, 'Washing machine'], [/^obs_fridge/, 'Fridge'],
   [/^ceil_light/, 'Ceiling light'], [/^k_sauce/, 'Sauce pull-out'], [/^deco_washer_shelves/, 'Shelves over washer'],
   [/^deco_light_switches/, 'Light switches'], [/^b_vanity_door/, 'Vanity door'], [/^b_mirror/, 'Mirror cabinet door'],
   [/^b_toilet_door/, 'Toilet door'], [/^obs_vanity/, 'Vanity & basin'], [/^deco_mirror_cabinet/, 'Mirror cabinet'],
   [/^obs_toilet/, 'Toilet bowl'], [/^deco_bidet_spray/, 'Bidet spray'], [/^deco_shower/, 'Shower set'],
   [/^deco_bath_tiles/, 'Wall tiles, ledge & rack'],
-  [/^obs_trash_bin/, 'Trash bin'], [/^deco_fridge_towel_rack/, 'Magnetic towel rack'], [/^deco_soil_stack/, 'Soil stack & pipes'],
+  [/^obs_trash_bin/, 'Trash bin'], [/^deco_detergent/, 'Detergent'], [/^deco_monstera/, 'Monstera adansonii'], [/^deco_broom/, 'Broom'], [/^deco_dustpan/, 'Dustpan'], [/^deco_appliances/, 'Steamer, air fryer, kettle & socket'], [/^deco_fridge_towel_rack/, 'Magnetic towel rack'], [/^deco_soil_stack/, 'Soil stack & pipes'],
   [/^deco_water_heater/, 'Water heater'], [/^deco_towel_rack/, 'Towel rack'], [/^deco_roll_holder/, 'Toilet roll holder'], [/^obs_table/, 'Dining table'], [/^obs_chair/, 'Chair'], [/^obs_shelf/, 'Cube shelf'],
   [/^deco_painting/, 'Painting'], [/^deco_clock/, 'Wall clock'], [/^deco_fan/, 'Wall fan'], [/^deco_vase/, 'Vase & flowers'],
 ];
