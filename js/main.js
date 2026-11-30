@@ -24,6 +24,9 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.75 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;   // the flat is static: re-render shadows only when something moves
+let needRender = 3;                      // render-on-demand: frames still to draw
+function invalidate(shadows = false) { needRender = Math.max(needRender, 3); if (shadows) renderer.shadowMap.needsUpdate = true; }
 renderer.toneMapping = THREE.AgXToneMapping;
 let exposure = 0.8;
 try { exposure = Number(localStorage.getItem('home3d.exposure')) || exposure; } catch { /* ignore */ }
@@ -455,6 +458,13 @@ const ceiling = new THREE.Mesh(outlineGeo(), M.ceiling);
 ceiling.position.y = CEIL * MM + 0.01; house.add(ceiling);
 
 // clothes-pole holders: short steel tubes angled up out of the wall below the kitchen window
+// dark grey diatomite (absorbent stone) mat on the floor just outside the toilet door
+{
+  const t = floorTexture({ base: '#4a4b4d', grout: '#4a4b4d', speck: 0.07, cloud: 0.06 }); t.repeat.set(2, 2);
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.009, 0.6), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }));
+  mat.position.set(1.78, RISE + 0.0045, 2.5); mat.receiveShadow = true; house.add(mat);
+}
+const poleMat = new THREE.MeshStandardMaterial({ color: '#d8d6cf', roughness: 0.4, metalness: 0.7 });
 for (const [x, y, z] of POLE_HOLDERS) {
   const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.2, 20, 1, true),
     new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: 0.3, metalness: 0.9, side: THREE.DoubleSide }));
@@ -464,21 +474,37 @@ for (const [x, y, z] of POLE_HOLDERS) {
   tube.castShadow = true; house.add(tube);
   const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 24), tube.material);
   flange.rotation.x = Math.PI / 2; flange.position.set(x * MM, z * MM + RISE, y * MM - 0.006); house.add(flange);
+  // a long clothes pole resting in each holder, sticking out over the drop
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 2.6, 12), poleMat);
+  pole.geometry.translate(0, 1.25, 0);
+  pole.rotation.x = tube.rotation.x; pole.position.copy(tube.position); pole.castShadow = true; house.add(pole);
 }
 ceiling.castShadow = true;   // sunlight only gets in through the windows
 const ceilingThings = [ceiling];
 
 // lights for rooms without modelled fixtures
+// Lights are pooled: a few real lights follow you to the nearest fixtures, instead of every fixture
+// in the flat lighting every pixel. The light count never changes, so shaders never recompile.
+const fixtures = [];             // ceiling-light positions (world)
+const POINT_POOL = 3;
+const pointPool = Array.from({ length: POINT_POOL }, () => {
+  const l = new THREE.PointLight('#fff1dc', 0, 7, 1.6); scene.add(l); return l;
+});
 function roomLight(x, z) {
   const fx = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 32), M.fixture);
   fx.position.set(x, CEIL * MM - 0.03, z); house.add(fx); ceilingThings.push(fx);
-  const l = new THREE.PointLight('#fff1dc', 3.2, 7, 1.6); l.position.set(x, CEIL * MM - 0.2, z); house.add(l);
+  fixtures.push(new THREE.Vector3(x, CEIL * MM - 0.2, z));
 }
 for (const room of ROOMS) for (const [x, y] of room.lights || []) roomLight(x * MM, y * MM);
 
 // ---------------------------------------------------------------- daylight through the windows
 RectAreaLightUniformsLib.init();
-if (!isTouch) {
+const daylightSpots = [];        // candidate windows; a small pool of area lights is placed in the nearest ones
+const DAY_POOL = isTouch ? 0 : 2;
+const dayPool = Array.from({ length: DAY_POOL }, () => {
+  const l = new THREE.RectAreaLight('#e4eef8', 0, 1, 1); scene.add(l); return l;
+});
+{
   const lit = new Set(['kitchen', 'living', 'master', 'bed2', 'bed3']);
   for (const w of WALLS) for (const o of w.openings || []) {
     if (o.kind !== 'window') continue;
@@ -491,10 +517,8 @@ if (!isTouch) {
       const d = w.t / 2 + 20;
       const x = (w.a[0] + w.ux * sm + w.nx * side * d) * MM, z = (w.a[1] + w.uy * sm + w.ny * side * d) * MM;
       const y = (o.sill + o.head) / 2 * MM + (r.id === 'kitchen' ? RISE : 0);
-      const l = new THREE.RectAreaLight('#e4eef8', 2.2, Math.abs(o.to - o.from) * MM, (o.head - o.sill) * MM);
-      l.position.set(x, y, z);
-      l.lookAt(x + w.nx * side, y, z + w.ny * side);
-      scene.add(l);
+      daylightSpots.push({ room: r, p: new THREE.Vector3(x, y, z), look: new THREE.Vector3(x + w.nx * side, y, z + w.ny * side),
+        w: Math.abs(o.to - o.from) * MM, h: (o.head - o.sill) * MM });
       break;
     }
   }
@@ -522,6 +546,7 @@ function applyLed() {
   const b = document.querySelector('#btnLed');
   if (b) b.textContent = `Strip light: ${t.name}`;
   try { localStorage.setItem('home3d.led', String(ledIdx)); } catch { /* ignore */ }
+  invalidate();
 }
 document.querySelector('#btnLed')?.addEventListener('click', () => { ledIdx = (ledIdx + 1) % LED_TEMPS.length; applyLed(); });
 ledStrip(0.52, 1.583 + RISE, (3.431 + 6.85) / 2, 0.04, 6.85 - 3.431);   // west run, over hob and prep space
@@ -535,7 +560,7 @@ const cabinetMats = [];
 const raycastTargets = [wallMesh];
 const manager = new THREE.LoadingManager();
 manager.onProgress = (_u, done, total) => { $('#loadbar').style.width = `${(done / total) * 100}%`; };
-manager.onLoad = () => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600); buildTags(); setupGlass(); };
+manager.onLoad = () => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600); buildTags(); setupGlass(); mergeStatic(); placeLights(); invalidate(true); };
 const loader = new GLTFLoader(manager);
 loader.setRequestHeader({ 'Cache-Control': 'no-cache' });   // always revalidate models, so edits show up straight away
 for (const file of ['models/kitchen.glb', 'models/dining.glb', 'models/bath.glb']) {
@@ -560,12 +585,46 @@ for (const file of ['models/kitchen.glb', 'models/dining.glb', 'models/bath.glb'
       if (node.name.startsWith('ceil_light')) {
         ceilingThings.push(node);
         const p = new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3());
-        const l = new THREE.PointLight('#fff1dc', 3.2, 7, 1.6); l.position.set(p.x, CEIL * MM - 0.2, p.z); scene.add(l);
+        fixtures.push(new THREE.Vector3(p.x, CEIL * MM - 0.2, p.z));
       }
     }
     applyFinishes();
     applyLed();
   }, undefined, (e) => console.error('load failed', file, e));
+}
+
+// ---------------------------------------------------------------- static batching
+// Everything that never moves (carcasses, worktops, appliances, tiles...) is merged into one mesh per
+// material: a few dozen draw calls instead of hundreds. Doors, drawers and ceiling lights stay separate.
+function mergeStatic() {
+  furniture.updateMatrixWorld(true);
+  const groups = new Map(), originals = [];
+  furniture.traverse((o) => {
+    if (!o.isMesh) return;
+    let p = o, skip = false;
+    while (p && p !== furniture) { if (p.userData.kind || /^ceil_light/.test(p.name)) { skip = true; break; } p = p.parent; }
+    if (skip || Array.isArray(o.material)) return;
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+    const key = o.material.uuid;
+    if (!groups.has(key)) groups.set(key, { mat: o.material, geos: [] });
+    groups.get(key).geos.push(g); originals.push(o);
+  });
+  const batch = new THREE.Group(); batch.name = 'static-batch'; scene.add(batch);
+  let ok = 0;
+  for (const { mat, geos } of groups.values()) {
+    const merged = mergeGeometries(geos, false);
+    if (!merged) continue;
+    const m = new THREE.Mesh(merged, mat); m.castShadow = m.receiveShadow = true;
+    batch.add(m); raycastTargets.push(m); ok++;
+  }
+  if (!ok) { scene.remove(batch); return; }
+  for (const o of originals) {
+    o.parent.remove(o);
+    const i = raycastTargets.indexOf(o); if (i >= 0) raycastTargets.splice(i, 1);
+  }
 }
 
 // ---------------------------------------------------------------- crystal tempered-glass backsplash (1G)
@@ -605,6 +664,7 @@ function applyFinishes() {
     const slot = FLOOR_SLOTS[room.floor];
     if (slot && FLOOR_OPTIONS[finishes[room.floor]]) room.mesh.material = floorMaterial(finishes[room.floor]);
   }
+  invalidate(true);
   rampMesh.material = KITCHEN.mesh.material;
   for (const m of alcoveFloors) m.material = KITCHEN.mesh.material;
   const c = CABINET_OPTIONS[finishes.cabinets] || CABINET_OPTIONS.white;
@@ -912,6 +972,7 @@ function interactAt(x, y) {
 function animateOpenables(dt) {
   for (const o of openables) {
     if (Math.abs(o.target - o.amt) < 1e-4) continue;
+    invalidate(true);
     o.amt += (o.target - o.amt) * Math.min(1, dt * 7);
     const e = o.amt;
     if (o.kind === 'fold') applyFold(o);
@@ -945,6 +1006,7 @@ function setMode(m) {
   if (m !== 'plan') lastWalkMode = m;
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
   orbit.enabled = m === 'plan';
+  invalidate(true);
   for (const o of ceilingThings) o.visible = m !== 'plan';
   person.visible = m === 'plan';
   document.body.dataset.mode = m;
@@ -1002,11 +1064,11 @@ function openSheet(kind) {
     const hb = document.createElement('h3'); hb.textContent = 'Brightness'; body.append(hb);
     const rng = document.createElement('input'); rng.type = 'range'; rng.id = 'bright'; rng.min = '0.4'; rng.max = '1.4'; rng.step = '0.05';
     rng.value = String(exposure); rng.className = 'bright';
-    rng.oninput = () => { exposure = Number(rng.value); renderer.toneMappingExposure = exposure; try { localStorage.setItem('home3d.exposure', String(exposure)); } catch { /* ignore */ } };
+    rng.oninput = () => { exposure = Number(rng.value); renderer.toneMappingExposure = exposure; invalidate(); try { localStorage.setItem('home3d.exposure', String(exposure)); } catch { /* ignore */ } };
     body.append(rng);
     const lab = document.createElement('label'); lab.className = 'check';
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'aoToggle'; cb.checked = aoOn;
-    cb.onchange = () => { aoOn = cb.checked; try { localStorage.setItem('home3d.ao', aoOn ? '1' : '0'); } catch { /* ignore */ } };
+    cb.onchange = () => { aoOn = cb.checked; aoChosen = true; invalidate(); try { localStorage.setItem('home3d.ao', aoOn ? '1' : '0'); } catch { /* ignore */ } };
     lab.append(cb, document.createTextNode(' Soft shadows in corners (turn off if it feels slow)'));
     body.append(lab);
     const p = document.createElement('p'); p.className = 'fine';
@@ -1028,7 +1090,11 @@ function sizeMini() {
   mini.width = w * dpr; mini.height = h * dpr; mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 const floorTint = { kitchen: '#d9cbb5', living: '#ece7dd', bedroom: '#d8c3a5', bath: '#c5ccd1', outdoor: '#cfd6c8' };
+let miniKey = '';
 function drawMini() {
+  const key = `${pos.x.toFixed(3)},${pos.y.toFixed(3)},${(mode === 'first' ? yaw : heading).toFixed(3)},${currentRoom?.id},${mini.width}`;
+  if (key === miniKey) return;
+  miniKey = key;
   const w = mini.clientWidth, h = mini.clientHeight;
   const k = Math.min(w / (MB.x1 - MB.x0), h / (MB.y1 - MB.y0));
   const X = (x) => (x - MB.x0) * k, Y = (y) => (y - MB.y0) * k;
@@ -1181,7 +1247,7 @@ function updateTags() {
       ray.far = Infinity;
       let own = false;
       if (hit && t.node) { let o = hit.object; while (o) { if (o === t.node) { own = true; break; } o = o.parent; } }
-      t.vis = !hit || own || hit.distance > d - 0.2;
+      t.vis = !hit || own || hit.distance > d - 0.35;
     } else if (!vis) t.vis = false;
     vis = vis && t.vis;
     t.el.style.display = vis ? '' : 'none';
@@ -1197,12 +1263,31 @@ function updateTags() {
 }
 window.homeTags = () => tags.map((t) => `${t.code}\t${t.name}`).join('\n');
 
+// put the pooled lights in the fixtures / windows nearest to where you are
+function placeLights() {
+  const here = new THREE.Vector3(pos.x, 1.4, pos.y);
+  const near = fixtures.map((f) => [f, f.distanceToSquared(here)]).sort((a, b) => a[1] - b[1]);
+  pointPool.forEach((l, i) => {
+    if (near[i]) { l.position.copy(near[i][0]); l.intensity = 3.2; } else l.intensity = 0;
+  });
+  const wins = daylightSpots
+    .map((d) => [d, (d.room === currentRoom ? 0 : 100) + d.p.distanceToSquared(here)])
+    .sort((a, b) => a[1] - b[1]);
+  dayPool.forEach((l, i) => {
+    const d = wins[i]?.[0];
+    if (!d) { l.intensity = 0; return; }
+    l.position.copy(d.p); l.lookAt(d.look); l.width = d.w; l.height = d.h; l.intensity = 2.2;
+  });
+  invalidate();
+}
+
 let currentRoom = null;
 let pillTimer = null;
 function updateRoom() {
   const r = roomAt(pos.x, pos.y);
   if (r && r !== currentRoom) {
     currentRoom = r;
+    placeLights();
     const pill = $('#roomPill'); pill.textContent = `${ROOMS.indexOf(r) + 1}  ${r.name}`; pill.classList.add('show');
     clearTimeout(pillTimer); pillTimer = setTimeout(() => pill.classList.remove('show'), 1800);
   }
@@ -1212,8 +1297,8 @@ function updateRoom() {
 const clock = new THREE.Timer();
 let eyeY = 1.58;
 const camTarget = new THREE.Vector3(), camWant = new THREE.Vector3(), tmp = new THREE.Vector3();
-let aoOn = !isTouch;
-try { const v = localStorage.getItem('home3d.ao'); if (v !== null) aoOn = v === '1'; } catch { /* ignore */ }
+let aoOn = !isTouch, aoChosen = false;   // aoChosen: the viewer set it themselves, so don't auto-switch
+try { const v = localStorage.getItem('home3d.ao'); if (v !== null) { aoOn = v === '1'; aoChosen = true; } } catch { /* ignore */ }
 let composer = null, aoPass = null;
 function makeComposer() {
   composer = new EffectComposer(renderer);
@@ -1231,6 +1316,7 @@ function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; applyFov(); sizeMini();
   composer?.setSize(w, h);
+  invalidate();
 }
 addEventListener('resize', resize); resize();
 setMode('first');
@@ -1302,13 +1388,46 @@ renderer.setAnimationLoop(() => {
   updateAim();
   updateTags();
   drawMini();
+
+  // only draw when the view or the scene actually changed
+  camera.updateMatrixWorld();
+  const e = camera.matrixWorld.elements, pe = camera.projectionMatrix.elements;
+  let moved = false;
+  for (let i = 0; i < 16; i++) if (Math.abs(e[i] - lastCam[i]) > 1e-6 || Math.abs(pe[i] - lastProj[i]) > 1e-6) { moved = true; break; }
+  if (moved) { lastCam.set(e); lastProj.set(pe); needRender = Math.max(needRender, 2); }
+  if (tagsOn) needRender = Math.max(needRender, 1);
+  if (needRender <= 0) return;
+  needRender--;
+  const t0 = performance.now();
   if (aoOn) { if (!composer) makeComposer(); composer.render(dt); } else renderer.render(scene, camera);
+  adaptQuality(performance.now() - t0, dt);
 });
+const lastCam = new Float32Array(16), lastProj = new Float32Array(16);
+
+// step quality down on slow devices: first ambient occlusion (unless chosen), then resolution
+let slowFrames = 0, frameCount = 0, lastStep = 0;
+function adaptQuality(ms, dt) {
+  frameCount++;
+  if (dt > 1 / 40) slowFrames++;
+  if (frameCount < 90) return;
+  const slow = slowFrames / frameCount > 0.5;
+  frameCount = slowFrames = 0;
+  if (!slow || performance.now() - lastStep < 4000) return;
+  lastStep = performance.now();
+  if (aoOn && !aoChosen) { aoOn = false; invalidate(); return; }
+  const pr = renderer.getPixelRatio();
+  if (pr > 1) { renderer.setPixelRatio(Math.max(1, pr - 0.25)); resize(); }
+}
 
 // handy from the browser console: home.go('kitchen'), home.view('plan')
 window.home = {
   go: (id) => { const r = ROOMS.find((q) => q.id === id); if (r?.spawn) teleport(r.spawn[0] * MM, r.spawn[1] * MM, THREE.MathUtils.degToRad(-r.spawn[2])); },
   at: (x, y, facing = 0, p = -0.1) => { teleport(x * MM, y * MM, THREE.MathUtils.degToRad(-facing)); pitch = p; },
   view: (m) => setMode(m),
+  stats: () => {
+    let meshes = 0, lights = 0;
+    scene.traverseVisible((o) => { if (o.isMesh) meshes++; if (o.isLight && o.intensity > 0) lights++; });
+    return { meshes, lights, programs: renderer.info.programs?.length, pixelRatio: renderer.getPixelRatio(), ao: aoOn };
+  },
   interact: (x, y) => interactAt(x ?? innerWidth / 2, y ?? innerHeight / 2),
 };

@@ -80,7 +80,7 @@ export const ROOMS = [
 export const OUTLINE = [[0, 1750], [2000, 1750], [2000, 200], [11650, 200], [11650, 13400], [1750, 13400], [0, 11650]];
 
 // clothes-pole holders outside the kitchen window: [x, y, z] of the tube root (mm)
-export const POLE_HOLDERS = [[950, 1390, 760], [1300, 1390, 760], [1650, 1390, 760]];   // on the recess's outer face
+export const POLE_HOLDERS = [450, 700, 950, 1200, 1450, 1700].map((x) => [x, 1390, 760]);   // six tubes on the recess's outer face, each with a pole
 
 export const START = { x: 3080, y: 7350, facing: 0 };   // in the dining room, at the kitchen doorway
 

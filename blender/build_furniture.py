@@ -1042,22 +1042,7 @@ def build_dining(M):
         v.box(ca * 60 - 12, ca * 60 + 12, sa * 60 - 12, sa * 60 + 12, 850, 900, M["leaf"])
     v.finish(loc=(1550, 8600))
 
-    # ---- 2 x 4 cube shelf against the south wall, open to the north
-    s = Piece("obs_shelf", C)
-    X0, X1, YB, YF, H = 220, 1020, 10130, 9800, 1180
-    s.box(X0, X1, YF, YB, 0, 18, M["shelf"]); s.box(X0, X1, YF, YB, H - 18, H, M["shelf"])
-    for xx in (X0, (X0 + X1) / 2 - 9, X1 - 18):
-        s.box(xx, xx + 18, YF, YB, 0, H, M["shelf"])
-    for k in range(1, 4):
-        z = k * H / 4
-        s.box(X0, X1, YF, YB, z - 9, z + 9, M["shelf"])
-    s.box(X0, X1, YB - 6, YB, 0, H, M["shelf"])
-    s.box(260, 560, 9830, 10100, 18, 230, M["red"], bevel=8)
-    s.box(660, 960, 9840, 10100, 304, 470, M["blue"], bevel=8)
-    s.cyl((330, 9950), 35, 305, 520, M["clear"]); s.cyl((420, 9960), 30, 305, 480, M["teal"])
-    s.cyl((760, 9930), 90, 600, 640, M["teal"]); s.cyl((330, 9930), 95, 600, 620, M["red"])
-    s.box(700, 980, 9850, 10100, 18, 200, M["teal"], bevel=6)
-    s.finish()
+    # (the cube shelf on the south wall was removed at the owner's request)
 
     # ---- the painting on the west wall
     pnt = Piece("deco_painting", C)
