@@ -37,7 +37,7 @@ export const WALLS = [
     { from: 2680, to: 3480, sill: 0, head: 2100, kind: 'door', leaf: false }] },
   { a: [3630, 2900], b: [3630, 6900], t: 100 },                                   // kitchen east (solid)
   { a: [3630, 6900], b: [3630, 13300], t: 100, openings: [                        // dining + balcony east
-    { from: 7860, to: 9365, sill: 0, head: 2400, kind: 'opening' },
+    { from: 7860, to: 9365, sill: 0, head: 2400, kind: 'opening', slider: true },   // sliding glass door, dining | living
     { from: 10500, to: 11700, sill: 0, head: 2200, kind: 'glassfixed' },
     { from: 11700, to: 12900, sill: 0, head: 2200, kind: 'opening' }] },
   { a: [100, 10180], b: [3630, 10180], t: 100 },                                  // dining | balcony

@@ -206,6 +206,7 @@ const M = {
 };
 const geo = { wall: [], alu: [], silver: [], trim: [], wood: [], glass: [], glassTeal: [], trimGrey: [], skirt: [], cornice: [], frost: [] };
 const leafSpecs = [];
+const sliderSpecs = [];
 const colliders = [];   // oriented wall rectangles in metres
 const obstacles = [];   // axis-aligned furniture footprints in metres
 
@@ -298,6 +299,12 @@ function dress(w, s0, s1, low, high) {
 
 function openingDetail(w, o) {
   const { s0, s1, sill, head } = o, t = w.t, F = 45;
+  if (o.slider) {
+    // silver floor track + head track for a two-panel sliding glass door
+    boxAlong(geo.silver, w, s0, s1, 0, 8, -45, 45);
+    boxAlong(geo.silver, w, s0, s1, head - 45, head, -45, 45);
+    sliderSpecs.push({ w, o });
+  }
   if (o.kind === 'window' || o.kind === 'hatch') {
     const fl = o.kind === 'hatch' ? geo.silver : geo.alu;
     const mid = (s0 + s1) / 2;
@@ -754,6 +761,36 @@ function applyFold(o) {
   o.groups[1].rotation.y = -o.sgn * 2 * th;
   o.groups[2].rotation.y = o.sgn * 2 * th;
 }
+// two-panel sliding glass door: panel A slides over panel B; starts open, click to slide shut
+(function buildSliders() {
+  for (const { w, o } of sliderSpecs) {
+    const len = o.s1 - o.s0, P = len / 2 + 30, Hh = o.head - 55;
+    const so = { kind: 'slide', amt: 1, target: 1, ux: w.ux * MM, uz: w.uy * MM, dist: len - P };
+    const panel = (sStart, d) => {
+      const g = new THREE.Group();
+      g.position.set((w.a[0] + w.ux * sStart + w.nx * d) * MM, 0.01, (w.a[1] + w.uy * sStart + w.ny * d) * MM);
+      g.rotation.y = -w.ang; house.add(g);
+      const Pm = P * MM, Hm = Hh * MM, F = 0.04;
+      const part = (bw, bh, bd, x, y, mat) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mat);
+        m.position.set(x, y, 0); m.castShadow = mat !== M.glass; m.userData.openable = so;
+        g.add(m); raycastTargets.push(m);
+      };
+      part(F, Hm, 0.035, F / 2, Hm / 2, M.silver); part(F, Hm, 0.035, Pm - F / 2, Hm / 2, M.silver);
+      part(Pm, F, 0.035, Pm / 2, Hm - F / 2, M.silver); part(Pm, 0.07, 0.035, Pm / 2, 0.035, M.silver);
+      part(0.02, 0.3, 0.05, Pm - 0.09, 1.0, M.silver);                              // pull handle
+      part(Pm - 2 * F, Hm - F - 0.07, 0.008, Pm / 2, (Hm - F + 0.07) / 2, M.glass);
+      return g;
+    };
+    so.node = panel(o.s0, -20);
+    panel(o.s1 - P, 20);
+    so.base = so.node.position.clone();
+    openables.push(so); applySlide(so);
+  }
+})();
+function applySlide(o) {
+  o.node.position.set(o.base.x + o.ux * o.dist * o.amt, o.base.y, o.base.z + o.uz * o.dist * o.amt);
+}
 (function buildLeaves() {
   for (const { w, o } of leafSpecs) {
     if (o.leaf === 'trifold') { buildTrifold(w, o); continue; }
@@ -800,6 +837,7 @@ function animateOpenables(dt) {
     o.amt += (o.target - o.amt) * Math.min(1, dt * 7);
     const e = o.amt;
     if (o.kind === 'fold') applyFold(o);
+    else if (o.kind === 'slide') applySlide(o);
     else if (o.kind === 'drawer') o.node.position.set(o.base.x + o.nx * o.reach * e, o.base.y, o.base.z + o.nz * o.reach * e);
     else o.node.rotation.y = o.rot + o.sign * o.swing * e;
   }

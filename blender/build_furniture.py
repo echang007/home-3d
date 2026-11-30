@@ -193,7 +193,7 @@ def build_materials():
     M["chrome"] = mat("Chrome", (0.9, 0.9, 0.92), 0.08, 1.0)
     M["mirror"] = mat("Mirror", (0.62, 0.68, 0.70), 0.06, 0.35)
     M["doorleaf"] = mat("Door leaf", (0.62, 0.60, 0.57), 0.5)
-    M["greylam"] = mat("Light grey laminate", (0.46, 0.46, 0.46), 0.4)
+    M["greylam"] = mat("Grey laminate", (0.2, 0.2, 0.2), 0.45)
     M["brass"] = mat("Burner brass", (0.55, 0.42, 0.22), 0.4, 1.0)
     M["towel"] = mat("Tea towel", (0.30, 0.42, 0.55), 0.95)
     M["pvcwhite"] = mat("White PVC", (0.84, 0.84, 0.82), 0.35)
