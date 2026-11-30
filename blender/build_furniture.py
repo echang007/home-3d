@@ -658,14 +658,14 @@ def build_kitchen(M):
     # ---- west wall: backsplash, wall cabinets, hood
     u = Piece("deco_kitchen_uppers", C)
     u.box(200, 206, 3431, 6850, 900, 1590, M["splash"])
-    u.box(200, 206, 2640, 3431, 900, 1420, M["splash"])
+    u.box(200, 206, 2640, 3431, 900, 1590, M["splash"])
     # over the hood: a small cabinet each side of the exhaust duct casing (DUCT0..DUCT1)
     DUCT0, DUCT1 = 4820, 5100
     # (ya, yb, underside z, depth, fronts, shelves); "pair" = two doors opening left and right
     secs = [(6850, 6163, 1590, 350, "single", 1), (6163, 5475, 1590, 350, "single", 1),
             (5475, 4963, 1800, 350, "hood", 0), (4963, 4444, 1800, 350, "hood", 0),
             (4444, 3431, 1590, 350, "pair", 2),            # between hood and sink: one cabinet, no divider
-            (3431, 2413, 1420, 380, "pair", 1)]            # over the sink
+            (3431, 2413, 1590, 350, "pair", 1)]            # over the sink, flush with its neighbours
     for i, (ya, yb, zb, d, kind, nshelf) in enumerate(secs):
         carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=nshelf)
         if kind == "hood":   # small shelf in the space beside the duct casing
@@ -695,7 +695,7 @@ def build_kitchen(M):
     ws = Piece("deco_washer_shelves", C)
     for z in (1450, 1850):
         ws.box(200, 550, 1850, 2413, z - 25, z, M["greylam"], bevel=1.5)
-    ws.finish()
+    ws.finish().location.z += 0.165          # shelves raised with the flush over-sink cabinet
 
     # detergent on the lower shelf, a trailing Monstera adansonii in a pot on the upper shelf
     dg = Piece("deco_detergent", C)
@@ -705,7 +705,7 @@ def build_kitchen(M):
     dg.rbox(240, 400, 2060, 2170, 1450, 1680, M["flower"], 22, segs=4)          # softener
     dg.cyl((320, 2115), 18, 1680, 1700, M["pot"], segs=12)
     dg.rbox(250, 430, 2220, 2380, 1450, 1560, M["pot"], 20, segs=4)             # pod tub
-    dg.finish()
+    dg.finish().location.z += 0.165
     pl = Piece("deco_monstera", C)
     pl.cyl((380, 2130), 95, 1850, 1990, M["pot"], r2=110, segs=24)              # pot
     pl.cyl((380, 2130), 92, 1975, 1985, M["iron"], segs=24)                      # soil
@@ -725,7 +725,7 @@ def build_kitchen(M):
             side = rng.choice((-1, 1))
             pl.box(546, 556, vy + side * 8, vy + side * 60, z - 35, z + 10, M["leaf"])
             z -= rng.uniform(70, 110)
-    pl.finish()
+    pl.finish().location.z += 0.165
 
     # ---- broom + dustpan standing upright in the gap between the washer and the window wall
     br = Piece("deco_broom", C, local=True)
@@ -751,7 +751,7 @@ def build_kitchen(M):
     w.finish()
 
     # ---- fridge against the south wall, facing north: single full-height door, dark red
-    FX0, FX1, FY0, FY1, FH = 1600, 2200, 6200, 6850, 1850   # shifted west to make room for the robot dock
+    FX0, FX1, FY0, FY1, FH = 2000, 2600, 6200, 6850, 1850
     f = Piece("obs_fridge", C)
     carcass(f, M, FX0, FX1, FY0, FY1, 0, FH, "-y", mat=M["fridge"], shelves=0)
     f.box(FX0 + 18, FX1 - 18, FY1 - 50, FY1 - 18, 18, FH - 18, M["fridgein"])        # back liner
@@ -791,8 +791,8 @@ def build_kitchen(M):
     tw.box(FX0 - 58, FX0 - 32, 6430, 6670, Z + 8, Z + 14, M["towel"])
     tw.finish()
 
-    # Roborock Qrevo S dock (340 W x 487 D x 521 H mm) with the robot parked, left of the fridge
-    DX0, DX1, DY1 = 2250, 2590, 6850
+    # Roborock Qrevo S dock (340 W x 487 D x 521 H mm) with the robot parked, right of the fridge (seen from the front)
+    DX0, DX1, DY1 = 1620, 1960, 6850
     DY0 = DY1 - 487
     rd = Piece("obs_robot_dock", C)
     rd.box(DX0, DX1, DY0, DY1, 0, 22, M["iron"], bevel=4)                          # mop-wash base / ramp

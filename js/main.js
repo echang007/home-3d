@@ -525,7 +525,7 @@ function applyLed() {
 }
 document.querySelector('#btnLed')?.addEventListener('click', () => { ledIdx = (ledIdx + 1) % LED_TEMPS.length; applyLed(); });
 ledStrip(0.52, 1.583 + RISE, (3.431 + 6.85) / 2, 0.04, 6.85 - 3.431);   // west run, over hob and prep space
-ledStrip(0.55, 1.413 + RISE, (2.413 + 3.431) / 2, 0.04, 1.0);           // over the sink
+ledStrip(0.52, 1.583 + RISE, (2.413 + 3.431) / 2, 0.04, 1.0);           // over the sink
 ledStrip(2.79, 1.923 + RISE, 3.53, 1.5, 0.04);                          // niche top
 ledStrip(2.79, 1.381 + RISE, 3.27, 1.5, 0.04, 60);                      // under the floating shelf
 
