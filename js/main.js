@@ -1085,7 +1085,7 @@ const FRIENDLY = [
   [/^b_toilet_door/, 'Toilet door'], [/^obs_vanity/, 'Vanity & basin'], [/^deco_mirror_cabinet/, 'Mirror cabinet'],
   [/^obs_toilet/, 'Toilet bowl'], [/^deco_bidet_spray/, 'Bidet spray'], [/^deco_shower/, 'Shower set'],
   [/^deco_bath_tiles/, 'Wall tiles, ledge & rack'],
-  [/^obs_robot_dock/, 'Robot vacuum dock (Roborock Qrevo S)'], [/^deco_detergent/, 'Detergent'], [/^deco_monstera/, 'Monstera adansonii'], [/^deco_broom/, 'Broom'], [/^deco_washer_socket/, 'Washer power socket'], [/^deco_hob_sockets/, 'Power points by the hob'], [/^deco_sink_rack/, 'Roll-up sink drying rack'], [/^deco_dustpan/, 'Dustpan'], [/^deco_appliances/, 'Steamer, air fryer, kettle & socket'], [/^deco_fridge_towel_rack/, 'Magnetic towel rack'], [/^deco_soil_stack/, 'Soil stack & pipes'],
+  [/^obs_robot_dock/, 'Robot vacuum dock (Roborock Qrevo S)'], [/^deco_detergent/, 'Detergent'], [/^deco_monstera/, 'Monstera adansonii'], [/^deco_broom/, 'Broom'], [/^deco_washer_socket/, 'Washer power socket'], [/^deco_hob_sockets/, 'Power points by the hob'], [/^deco_sink_rack/, 'Roll-up sink drying rack'], [/^deco_dustpan/, 'Dustpan'], [/^deco_appliances/, 'Air fryer, flask, kettle, jug & sockets'], [/^deco_steamer/, 'Steamer'], [/^deco_fridge_towel_rack/, 'Magnetic towel rack'], [/^deco_soil_stack/, 'Soil stack & pipes'],
   [/^deco_water_heater/, 'Water heater'], [/^deco_towel_rack/, 'Towel rack'], [/^deco_roll_holder/, 'Toilet roll holder'], [/^obs_table/, 'Dining table'], [/^obs_chair/, 'Chair'], [/^obs_shelf/, 'Cube shelf'],
   [/^deco_painting/, 'Painting'], [/^deco_clock/, 'Wall clock'], [/^deco_fan/, 'Wall fan'], [/^deco_vase/, 'Vase & flowers'],
 ];

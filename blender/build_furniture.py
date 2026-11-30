@@ -747,19 +747,32 @@ def build_kitchen(M):
     dg.cyl((320, 2115), 18, 1680, 1700, M["pot"], segs=12)
     dg.rbox(250, 430, 2220, 2380, 1450, 1560, M["pot"], 20, segs=4)             # pod tub
     dg.finish().location.z += 0.165
+    st = Piece("deco_steamer", C)
+    SX0, SX1, SY0, SY1, SZ = 270, 520, 2090, 2400, 1850
+    scx, scy = (SX0 + SX1) / 2, (SY0 + SY1) / 2
+    st.rbox(SX0, SX1, SY0, SY1, SZ, SZ + 95, M["steel"], 30, segs=4)              # stainless base
+    st.rbox(SX0 - 5, SX1 + 5, SY0 - 5, SY1 + 5, SZ + 85, SZ + 97, M["blackplastic"], 32, segs=4)
+    st.box(SX1, SX1 + 16, scy - 20, scy + 20, SZ + 25, SZ + 65, M["blackplastic"], bevel=6)   # dial, facing the room
+    st.rbox(SX0 + 15, SX1 - 15, SY0 + 15, SY1 - 15, SZ + 90, SZ + 235, M["clear"], 35, segs=4)
+    st.rbox(SX0 + 25, SX1 - 25, SY0 + 25, SY1 - 25, SZ + 235, SZ + 365, M["clear"], 35, segs=4)
+    st.rbox(SX0 + 20, SX1 - 20, SY0 + 20, SY1 - 20, SZ + 365, SZ + 390, M["clear"], 38, segs=4)
+    st.cyl((scx, scy), 70, SZ + 265, SZ + 315, M["pot"], r2=45, segs=24)            # white bowl in the top tier
+    st.cyl((scx, scy), 22, SZ + 390, SZ + 420, M["blackplastic"], segs=16)
+    st.finish().location.z += 0.165
+
     pl = Piece("deco_monstera", C)
-    pl.cyl((380, 2130), 95, 1850, 1990, M["pot"], r2=110, segs=24)              # pot
-    pl.cyl((380, 2130), 92, 1975, 1985, M["iron"], segs=24)                      # soil
+    pl.cyl((380, 1960), 95, 1850, 1990, M["pot"], r2=110, segs=24)              # pot (window end of the shelf)
+    pl.cyl((380, 1960), 92, 1975, 1985, M["iron"], segs=24)                      # soil
     import random as _r
     rng = _r.Random(7)
     for k in range(9):                                                           # leaves on top
         a = k * 40
         lx = 380 + math.cos(math.radians(a)) * rng.uniform(40, 110)
-        ly = 2130 + math.sin(math.radians(a)) * rng.uniform(40, 110)
+        ly = 1960 + math.sin(math.radians(a)) * rng.uniform(40, 110)
         lz = rng.uniform(2010, 2130)
         pl.cyl((lx, ly), rng.uniform(40, 60), lz, lz + 6, M["leaf"], segs=9, smooth=False)
         pl.cyl((lx, ly), 3, 1980, lz, M["leaf"], segs=5, smooth=False)
-    for (vy, drop) in ((2180, 380),):                                             # one vine trailing over the edge
+    for (vy, drop) in ((1990, 380),):                                             # one vine trailing over the edge
         pl.cyl((540, vy), 4, 1850 - drop, 1990, M["leaf"], segs=5, smooth=False)
         z = 1960
         while z > 1850 - drop:
@@ -916,32 +929,23 @@ def build_kitchen(M):
 
     # countertop appliances in the open niche (from the current-kitchen photo) + a double socket
     ap = Piece("deco_appliances", C)
-    # steamer: black/steel base, two clear tiers, clear lid
-    ap.rbox(2110, 2430, 3080, 3330, 900, 995, M["steel"], 30, segs=4)            # stainless base
-    ap.rbox(2105, 2435, 3075, 3335, 985, 997, M["blackplastic"], 32, segs=4)
-    ap.box(2250, 2290, 3330, 3346, 925, 965, M["blackplastic"], bevel=6)        # dial
-    ap.cyl((2270, 3200), 70, 1165, 1215, M["pot"], r2=45, segs=24)             # white bowl in the top tier
-    ap.rbox(2125, 2415, 3095, 3315, 990, 1135, M["clear"], 35, segs=4)
-    ap.rbox(2135, 2405, 3105, 3305, 1135, 1265, M["clear"], 35, segs=4)
-    ap.rbox(2130, 2410, 3100, 3310, 1265, 1290, M["clear"], 38, segs=4)
-    ap.cyl((2270, 3205), 22, 1290, 1320, M["blackplastic"], segs=16)
-    # air fryer: black body, front drawer handle, control panel on top
-    ap.rbox(2510, 2810, 3060, 3380, 900, 1215, M["blackplastic"], 55, segs=6)
-    ap.box(2550, 2770, 3380, 3384, 950, 1120, M["blackglass"])
-    ap.box(2645, 2675, 3384, 3420, 960, 1110, M["beige"], bevel=8)              # beige pull handle
-    for x in (2610, 2710):
+    # air fryer, flask, kettle and jug spaced evenly along the niche counter
+    FX = -315   # air fryer shift from its original spot
+    ap.rbox(2510 + FX, 2810 + FX, 3060, 3380, 900, 1215, M["blackplastic"], 55, segs=6)
+    ap.box(2550 + FX, 2770 + FX, 3380, 3384, 950, 1120, M["blackglass"])
+    ap.box(2645 + FX, 2675 + FX, 3384, 3420, 960, 1110, M["beige"], bevel=8)        # beige pull handle
+    for x in (2610 + FX, 2710 + FX):
         ap.box(x - 18, x + 18, 3360, 3392, 1170, 1200, M["blackplastic"], bevel=8)  # two dials
-    ap.box(2560, 2760, 3200, 3360, 1215, 1218, M["blackglass"])
-    ap.cyl((2600, 3290), 12, 1218, 1224, M["brass"], segs=12); ap.cyl((2720, 3290), 12, 1218, 1224, M["brass"], segs=12)
-    # kettle on its base, and a clear water jug
-    ap.cyl((3190, 3200), 95, 900, 918, M["blackplastic"], segs=28)            # kettle base + body
-    ap.cyl((3190, 3200), 80, 918, 1170, M["blackplastic"], r2=70, segs=28)
-    ap.cyl((3190, 3200), 30, 1170, 1185, M["iron"], segs=16)
-    ap.box(3265, 3285, 3185, 3215, 960, 1140, M["blackplastic"], bevel=4)
-    ap.cyl((2960, 3160), 55, 900, 1160, M["blackplastic"], segs=24)            # black flask
-    ap.cyl((2960, 3160), 40, 1160, 1185, M["iron"], segs=20)
-    ap.cyl((3430, 3230), 48, 900, 1140, M["clear"], segs=24)
-    ap.cyl((3430, 3230), 40, 1140, 1170, M["pot"], segs=20)
+    ap.box(2560 + FX, 2760 + FX, 3200, 3360, 1215, 1218, M["blackglass"])
+    ap.cyl((2600 + FX, 3290), 12, 1218, 1224, M["brass"], segs=12); ap.cyl((2720 + FX, 3290), 12, 1218, 1224, M["brass"], segs=12)
+    ap.cyl((2715, 3160), 55, 900, 1160, M["blackplastic"], segs=24)            # black flask
+    ap.cyl((2715, 3160), 40, 1160, 1185, M["iron"], segs=20)
+    ap.cyl((3030, 3200), 95, 900, 918, M["blackplastic"], segs=28)            # kettle base + body
+    ap.cyl((3030, 3200), 80, 918, 1170, M["blackplastic"], r2=70, segs=28)
+    ap.cyl((3030, 3200), 30, 1170, 1185, M["iron"], segs=16)
+    ap.box(3105, 3125, 3185, 3215, 960, 1140, M["blackplastic"], bevel=4)
+    ap.cyl((3340, 3230), 48, 900, 1140, M["clear"], segs=24)                  # clear water jug
+    ap.cyl((3340, 3230), 40, 1140, 1170, M["pot"], segs=20)
     # 3-socket power point on wall 1D (niche back panel), at the right-hand end
     for k in range(3):
         x0 = 3285 + k * 88
