@@ -751,7 +751,7 @@ def build_kitchen(M):
     w.finish()
 
     # ---- fridge against the south wall, facing north: single full-height door, dark red
-    FX0, FX1, FY0, FY1, FH = 2000, 2600, 6200, 6850, 1850
+    FX0, FX1, FY0, FY1, FH = 1600, 2200, 6200, 6850, 1850   # shifted west to make room for the robot dock
     f = Piece("obs_fridge", C)
     carcass(f, M, FX0, FX1, FY0, FY1, 0, FH, "-y", mat=M["fridge"], shelves=0)
     f.box(FX0 + 18, FX1 - 18, FY1 - 50, FY1 - 18, 18, FH - 18, M["fridgein"])        # back liner
@@ -791,13 +791,21 @@ def build_kitchen(M):
     tw.box(FX0 - 58, FX0 - 32, 6430, 6670, Z + 8, Z + 14, M["towel"])
     tw.finish()
 
-    # pedal bin on the floor beside the fridge, against the south wall
-    tb = Piece("obs_trash_bin", C)
-    tb.rbox(1680, 1960, 6530, 6830, 20, 640, M["steel"], 60, segs=6)
-    tb.rbox(1675, 1965, 6525, 6835, 640, 665, M["iron"], 62, segs=6)
-    tb.box(1700, 1940, 6510, 6530, 0, 20, M["iron"])                               # base rim
-    tb.box(1760, 1880, 6490, 6530, 15, 35, M["iron"], bevel=3)                     # pedal
-    tb.finish()
+    # Roborock Qrevo S dock (340 W x 487 D x 521 H mm) with the robot parked, left of the fridge
+    DX0, DX1, DY1 = 2250, 2590, 6850
+    DY0 = DY1 - 487
+    rd = Piece("obs_robot_dock", C)
+    rd.box(DX0, DX1, DY0, DY1, 0, 22, M["iron"], bevel=4)                          # mop-wash base / ramp
+    rd.box(DX0, DX1, DY1 - 290, DY1, 22, 521, M["blackplastic"], bevel=8)          # tower
+    rd.box(DX0, DX1, DY0 + 40, DY1, 300, 521, M["blackplastic"], bevel=8)          # water tanks over the robot
+    for k in range(8):                                                              # ribbed tank front
+        x = DX0 + 25 + k * 40
+        rd.box(x, x + 14, DY0 + 34, DY0 + 40, 330, 515, M["iron"])
+    rd.box(DX0 + 30, DX1 - 30, DY0 + 36, DY0 + 40, 300, 318, M["iron"])
+    rd.cyl(((DX0 + DX1) / 2, DY0 + 165), 175, 22, 118, M["blackplastic"], segs=32)  # robot
+    rd.cyl(((DX0 + DX1) / 2, DY0 + 140), 42, 118, 140, M["iron"], segs=20)           # LiDAR turret
+    rd.box((DX0 + DX1) / 2 - 60, (DX0 + DX1) / 2 + 60, DY0 - 12, DY0 + 5, 50, 90, M["blackglass"])  # front sensor
+    rd.finish()
 
     # ---- joinery on the bathroom wall (y 3000, x 2000..3580), facing south.
     # One open light-oak niche across the whole wall, drawers below, cabinets above.
