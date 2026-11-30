@@ -658,14 +658,16 @@ def build_kitchen(M):
             (4963, 4444, 1800, 350), (4444, 3931, 1590, 350), (3931, 3431, 1590, 350),
             (3431, 2413, 1420, 380)]
     for i, (ya, yb, zb, d) in enumerate(secs):
-        if i == len(secs) - 1:  # over the sink: open-bottom dish-drying cabinet
-            carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=0, bottom=False)
-            dish_rack(u, M, 220, 200 + d - 40, yb + 25, ya - 25, zb + 90, plates=True)
-            dish_rack(u, M, 220, 200 + d - 40, yb + 25, ya - 25, zb + 520, plates=False)
+        carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=1)
+        if i == len(secs) - 1:  # over the sink: a pair of doors opening left and right, shelf inside
+            mid = (ya + yb) / 2
+            front(C, M, "k_wall", 200 + d - 18, 200 + d, yb + 2, mid - 2, zb + 2, 2598, "door", (1, 0),
+                  hinge=(200 + d, yb + 2))
+            front(C, M, "k_wall", 200 + d - 18, 200 + d, mid + 2, ya - 2, zb + 2, 2598, "door", (1, 0),
+                  hinge=(200 + d, ya - 2))
         else:
-            carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=1)
-        front(C, M, "k_wall", 200 + d - 18, 200 + d, yb + 2, ya - 2, zb + 2, 2598, "door", (1, 0),
-              hinge=(200 + d, ya - 2 if i % 2 == 0 else yb + 2))
+            front(C, M, "k_wall", 200 + d - 18, 200 + d, yb + 2, ya - 2, zb + 2, 2598, "door", (1, 0),
+                  hinge=(200 + d, ya - 2 if i % 2 == 0 else yb + 2))
         if zb < 1700:
             u.box(200 + d - 60, 200 + d - 30, yb + 20, ya - 20, zb - 6, zb, M["led"])
     u.box(200, 580, 4510, 5410, 1680, 1800, M["blackglass"], bevel=2)
