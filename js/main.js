@@ -506,6 +506,7 @@ const manager = new THREE.LoadingManager();
 manager.onProgress = (_u, done, total) => { $('#loadbar').style.width = `${(done / total) * 100}%`; };
 manager.onLoad = () => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600); buildTags(); setupGlass(); };
 const loader = new GLTFLoader(manager);
+loader.setRequestHeader({ 'Cache-Control': 'no-cache' });   // always revalidate models, so edits show up straight away
 for (const file of ['models/kitchen.glb', 'models/dining.glb', 'models/bath.glb']) {
   loader.load(file, (gltf) => {
     if (file.includes('kitchen')) gltf.scene.position.y = RISE;
