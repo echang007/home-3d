@@ -748,7 +748,7 @@ def build_kitchen(M):
     dg.rbox(250, 430, 2220, 2380, 1450, 1560, M["pot"], 20, segs=4)             # pod tub
     dg.finish().location.z += 0.165
     st = Piece("deco_steamer", C)
-    SX0, SX1, SY0, SY1, SZ = 270, 520, 2090, 2400, 1850
+    SX0, SX1, SY0, SY1, SZ = 300, 550, 6400, 6710, 900   # on the worktop above cabinet 1Y, by the fridge
     scx, scy = (SX0 + SX1) / 2, (SY0 + SY1) / 2
     st.rbox(SX0, SX1, SY0, SY1, SZ, SZ + 95, M["steel"], 30, segs=4)              # stainless base
     st.rbox(SX0 - 5, SX1 + 5, SY0 - 5, SY1 + 5, SZ + 85, SZ + 97, M["blackplastic"], 32, segs=4)
@@ -758,21 +758,21 @@ def build_kitchen(M):
     st.rbox(SX0 + 20, SX1 - 20, SY0 + 20, SY1 - 20, SZ + 365, SZ + 390, M["clear"], 38, segs=4)
     st.cyl((scx, scy), 70, SZ + 265, SZ + 315, M["pot"], r2=45, segs=24)            # white bowl in the top tier
     st.cyl((scx, scy), 22, SZ + 390, SZ + 420, M["blackplastic"], segs=16)
-    st.finish().location.z += 0.165
+    st.finish()
 
     pl = Piece("deco_monstera", C)
-    pl.cyl((380, 1960), 95, 1850, 1990, M["pot"], r2=110, segs=24)              # pot (window end of the shelf)
-    pl.cyl((380, 1960), 92, 1975, 1985, M["iron"], segs=24)                      # soil
+    pl.cyl((380, 2130), 95, 1850, 1990, M["pot"], r2=110, segs=24)              # pot
+    pl.cyl((380, 2130), 92, 1975, 1985, M["iron"], segs=24)                      # soil
     import random as _r
     rng = _r.Random(7)
     for k in range(9):                                                           # leaves on top
         a = k * 40
         lx = 380 + math.cos(math.radians(a)) * rng.uniform(40, 110)
-        ly = 1960 + math.sin(math.radians(a)) * rng.uniform(40, 110)
+        ly = 2130 + math.sin(math.radians(a)) * rng.uniform(40, 110)
         lz = rng.uniform(2010, 2130)
         pl.cyl((lx, ly), rng.uniform(40, 60), lz, lz + 6, M["leaf"], segs=9, smooth=False)
         pl.cyl((lx, ly), 3, 1980, lz, M["leaf"], segs=5, smooth=False)
-    for (vy, drop) in ((1990, 380),):                                             # one vine trailing over the edge
+    for (vy, drop) in ((2180, 380),):                                             # one vine trailing over the edge
         pl.cyl((540, vy), 4, 1850 - drop, 1990, M["leaf"], segs=5, smooth=False)
         z = 1960
         while z > 1850 - drop:
