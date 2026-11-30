@@ -526,8 +526,8 @@ function applyLed() {
 document.querySelector('#btnLed')?.addEventListener('click', () => { ledIdx = (ledIdx + 1) % LED_TEMPS.length; applyLed(); });
 ledStrip(0.52, 1.583 + RISE, (3.431 + 6.85) / 2, 0.04, 6.85 - 3.431);   // west run, over hob and prep space
 ledStrip(0.52, 1.583 + RISE, (2.413 + 3.431) / 2, 0.04, 1.0);           // over the sink
-ledStrip(2.79, 1.923 + RISE, 3.53, 1.5, 0.04);                          // niche top
-ledStrip(2.79, 1.381 + RISE, 3.27, 1.5, 0.04, 60);                      // under the floating shelf
+ledStrip(2.79, 1.923 + RISE, 3.53, 1.5, 0.04, 40);                      // niche top (softer, so the laminate reads true)
+ledStrip(2.79, 1.381 + RISE, 3.27, 1.5, 0.04, 22);                      // under the floating shelf
 
 // ---------------------------------------------------------------- furniture from Blender
 const furniture = new THREE.Group(); scene.add(furniture);
@@ -1078,14 +1078,14 @@ const FRIENDLY = [
   [/^k_base_door/, 'Base cabinet door'], [/^k_base_drawer/, 'Base drawer'], [/^k_wall_door/, 'Wall cabinet door'],
   [/^k_fridge_door_01/, 'Freezer door (top)'], [/^k_fridge_door_02/, 'Chiller door (bottom)'], [/^k_fridge_door/, 'Fridge door'], [/^k_fridge_drawer/, 'Freezer drawer'], [/^k_niche_drawer/, 'Niche unit drawer'],
   [/^k_niche_door/, 'Niche unit upper door'], [/^k_pantry_door/, 'Pantry door'], [/^obs_kitchen_run/, 'Counter, sink & hob run'],
-  [/^deco_kitchen_uppers/, 'Wall cabinets, hood & backsplash'], [/^obs_bath_joinery/, 'Oak niche unit & pantry'],
+  [/^deco_kitchen_uppers/, 'Wall cabinets, hood & backsplash'], [/^obs_bath_joinery/, 'Niche unit'],
   [/^deco_niche_props/, 'Plant'], [/^obs_washer/, 'Washing machine'], [/^obs_fridge/, 'Fridge'],
   [/^ceil_light/, 'Ceiling light'], [/^k_sauce/, 'Sauce pull-out'], [/^deco_washer_shelves/, 'Shelves over washer'],
   [/^deco_light_switches/, 'Light switches'], [/^b_vanity_door/, 'Vanity door'], [/^b_mirror/, 'Mirror cabinet door'],
   [/^b_toilet_door/, 'Toilet door'], [/^obs_vanity/, 'Vanity & basin'], [/^deco_mirror_cabinet/, 'Mirror cabinet'],
   [/^obs_toilet/, 'Toilet bowl'], [/^deco_bidet_spray/, 'Bidet spray'], [/^deco_shower/, 'Shower set'],
   [/^deco_bath_tiles/, 'Wall tiles, ledge & rack'],
-  [/^obs_robot_dock/, 'Robot vacuum dock (Roborock Qrevo S)'], [/^deco_detergent/, 'Detergent'], [/^deco_monstera/, 'Monstera adansonii'], [/^deco_broom/, 'Broom'], [/^deco_dustpan/, 'Dustpan'], [/^deco_appliances/, 'Steamer, air fryer, kettle & socket'], [/^deco_fridge_towel_rack/, 'Magnetic towel rack'], [/^deco_soil_stack/, 'Soil stack & pipes'],
+  [/^obs_robot_dock/, 'Robot vacuum dock (Roborock Qrevo S)'], [/^deco_detergent/, 'Detergent'], [/^deco_monstera/, 'Monstera adansonii'], [/^deco_broom/, 'Broom'], [/^deco_sink_rack/, 'Roll-up sink drying rack'], [/^deco_dustpan/, 'Dustpan'], [/^deco_appliances/, 'Steamer, air fryer, kettle & socket'], [/^deco_fridge_towel_rack/, 'Magnetic towel rack'], [/^deco_soil_stack/, 'Soil stack & pipes'],
   [/^deco_water_heater/, 'Water heater'], [/^deco_towel_rack/, 'Towel rack'], [/^deco_roll_holder/, 'Toilet roll holder'], [/^obs_table/, 'Dining table'], [/^obs_chair/, 'Chair'], [/^obs_shelf/, 'Cube shelf'],
   [/^deco_painting/, 'Painting'], [/^deco_clock/, 'Wall clock'], [/^deco_fan/, 'Wall fan'], [/^deco_vase/, 'Vase & flowers'],
 ];

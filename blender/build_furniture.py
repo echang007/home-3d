@@ -644,6 +644,19 @@ def build_kitchen(M):
     p.cyl((3420, 1310), 14, 236, 420, M["steel"], axis="x")
     p.cyl((420, 3420), 16, 1300, 1225, M["steel"])
     p.box(240, 300, 3460, 3470, 1060, 1150, M["steel"])  # lever
+    # roll-up stainless drying rack laid across the sink (rods bridge the bowl, beige silicone ends)
+    rk = Piece("deco_sink_rack", C)
+    RY0, RY1 = 3060, 3540
+    y = RY0 + 8
+    while y < RY1 - 6:
+        rk.cyl((y, 909), 6, 285, 765, M["steel"], axis="x", segs=8, smooth=True)
+        y += 22
+    rk.box(270, 290, RY0, RY1, 900, 914, M["beige"], bevel=3)
+    rk.box(760, 780, RY0, RY1, 900, 914, M["beige"], bevel=3)
+    for (gx, gy) in ((470, 3200), (600, 3290)):                                   # two glasses drying
+        rk.cyl((gx, gy), 38, 915, 1010, M["clear"], r2=34, segs=20)
+    rk.finish()
+
     # wooden chopping board on the worktop, left of the sink
     p.rbox(430, 760, 3700, 4120, 900, 922, M["oak"], 25, segs=4)
     p.box(470, 520, 4040, 4100, 922, 924, M["oak"])
