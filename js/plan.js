@@ -10,8 +10,6 @@ const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 export const WALLS = [
   // ---------- exterior
   { a: [100, 1750], b: [100, 10230], t: 200 },                                   // west: kitchen + dining
-  { a: [0, 100], b: [2050, 100], t: 200, h: 1000 },                               // yard parapet
-  { a: [100, 100], b: [100, 1750], t: 200, h: 1000 },
   { a: [100, 1800], b: [2050, 1800], t: 100, openings: [                          // kitchen window wall
     { from: 650, to: 1900, sill: 950, head: 2200, kind: 'window', trim: 'grey',
       alcove: { from: 800, to: 1800, top: 800, depth: 400, side: -1 } }] },          // bucket recess under the window
@@ -75,8 +73,13 @@ export const ROOMS = [
   { id: 'bath1', name: 'Toilet', floor: 'bath', spawn: [2350, 2500, 90], poly: rect(2100, 400, 3555, 2900) },
   { id: 'balcony', name: 'Balcony', floor: 'outdoor', spawn: [3200, 12300, 270],
     poly: [[200, 10230], [3580, 10230], [3580, 13200], [1750, 13200], [200, 11650]] },
-  { id: 'yard', name: 'Yard', floor: 'outdoor', poly: rect(200, 200, 2000, 1750), noVisit: true },
 ];
+
+// outer edge of the flat (floor slab + ceiling); outside the kitchen window is open air
+export const OUTLINE = [[0, 1750], [2000, 1750], [2000, 200], [11650, 200], [11650, 13400], [1750, 13400], [0, 11650]];
+
+// clothes-pole holders outside the kitchen window: [x, y, z] of the tube root (mm)
+export const POLE_HOLDERS = [[950, 1250, 760], [1300, 1250, 760], [1650, 1250, 760]];
 
 export const START = { x: 3080, y: 7350, facing: 0 };   // in the dining room, at the kitchen doorway
 

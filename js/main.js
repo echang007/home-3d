@@ -8,7 +8,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { CEIL, WALLS, ROOMS, START, FLOOR_OPTIONS, FLOOR_SLOTS, CABINET_OPTIONS } from './plan.js';
+import { CEIL, WALLS, ROOMS, OUTLINE, POLE_HOLDERS, START, FLOOR_OPTIONS, FLOOR_SLOTS, CABINET_OPTIONS } from './plan.js';
 
 const $ = (s) => document.querySelector(s);
 const MM = 0.001;
@@ -359,8 +359,12 @@ for (const k of ['alu', 'silver', 'trim', 'wood', 'glass', 'glassTeal', 'trimGre
 
 // floors
 const floorMeshes = [];
-const base = new THREE.Mesh(new THREE.PlaneGeometry(11.8, 13.8), new THREE.MeshStandardMaterial({ color: '#d8d4cc', roughness: 0.8 }));
-base.rotation.x = -Math.PI / 2; base.position.set(5.8, -0.002, 6.8); base.receiveShadow = true; house.add(base);
+const outlineGeo = () => {
+  const g = new THREE.ShapeGeometry(new THREE.Shape(OUTLINE.map(([x, y]) => new THREE.Vector2(x * MM, -y * MM))));
+  g.rotateX(-Math.PI / 2); return g;
+};
+const base = new THREE.Mesh(outlineGeo(), new THREE.MeshStandardMaterial({ color: '#d8d4cc', roughness: 0.8 }));
+base.position.y = -0.002; base.receiveShadow = true; house.add(base);
 for (const room of ROOMS) {
   const shape = new THREE.Shape(room.poly.map(([x, y]) => new THREE.Vector2(x * MM, -y * MM)));
   const g = new THREE.ShapeGeometry(shape); g.rotateX(-Math.PI / 2);
@@ -375,7 +379,7 @@ for (const room of ROOMS) {
 // kitchen floor is RISE higher; a threshold and a short ramp slope down into the dining room
 const KITCHEN = ROOMS.find((r) => r.id === 'kitchen');
 KITCHEN.mesh.position.y = RISE + 0.001;
-const RAMP = { x0: 2.68, x1: 3.48, z0: 6.85, z1: 6.95, z2: 7.3 };
+const RAMP = { x0: 2.68, x1: 3.48, z0: 6.85, z1: 6.95, z2: 7.02 };   // short robot-vacuum wedge
 const rampMesh = (() => {
   const { x0, x1, z0, z1, z2 } = RAMP, lo = 0.002;
   const P = [x0, RISE, z0, x1, RISE, z0, x1, RISE, z1, x0, RISE, z1, x0, RISE, z1, x1, RISE, z1, x1, lo, z2, x0, lo, z2];
@@ -422,8 +426,20 @@ function floorY(x, z) {
   return 0;
 }
 
-const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 13.4), M.ceiling);
-ceiling.rotation.x = Math.PI / 2; ceiling.position.set(5.8, CEIL * MM + 0.01, 6.8); house.add(ceiling);
+const ceiling = new THREE.Mesh(outlineGeo(), M.ceiling);
+ceiling.position.y = CEIL * MM + 0.01; house.add(ceiling);
+
+// clothes-pole holders: short steel tubes angled up out of the wall below the kitchen window
+for (const [x, y, z] of POLE_HOLDERS) {
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.2, 20, 1, true),
+    new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: 0.3, metalness: 0.9, side: THREE.DoubleSide }));
+  tube.geometry.translate(0, 0.1, 0);
+  tube.rotation.x = -(Math.PI / 2 - 0.35);   // points north (outwards), tilted 20 degrees up
+  tube.position.set(x * MM, z * MM + RISE, y * MM);
+  tube.castShadow = true; house.add(tube);
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 24), tube.material);
+  flange.rotation.x = Math.PI / 2; flange.position.set(x * MM, z * MM + RISE, y * MM - 0.006); house.add(flange);
+}
 ceiling.castShadow = true;   // sunlight only gets in through the windows
 const ceilingThings = [ceiling];
 
@@ -952,7 +968,9 @@ const FRIENDLY = [
   [/^deco_light_switches/, 'Light switches'], [/^b_vanity_door/, 'Vanity door'], [/^b_mirror/, 'Mirror cabinet door'],
   [/^b_toilet_door/, 'Toilet door'], [/^obs_vanity/, 'Vanity & basin'], [/^deco_mirror_cabinet/, 'Mirror cabinet'],
   [/^obs_toilet/, 'Toilet bowl'], [/^deco_bidet_spray/, 'Bidet spray'], [/^deco_shower/, 'Shower set'],
-  [/^deco_bath_tiles/, 'Wall tiles, ledge & rack'], [/^obs_table/, 'Dining table'], [/^obs_chair/, 'Chair'], [/^obs_shelf/, 'Cube shelf'],
+  [/^deco_bath_tiles/, 'Wall tiles, ledge & rack'],
+  [/^obs_trash_bin/, 'Trash bin'], [/^deco_fridge_towel_rack/, 'Magnetic towel rack'], [/^deco_soil_stack/, 'Soil stack & pipes'],
+  [/^deco_water_heater/, 'Water heater'], [/^deco_towel_rack/, 'Towel rack'], [/^deco_roll_holder/, 'Toilet roll holder'], [/^obs_table/, 'Dining table'], [/^obs_chair/, 'Chair'], [/^obs_shelf/, 'Cube shelf'],
   [/^deco_painting/, 'Painting'], [/^deco_clock/, 'Wall clock'], [/^deco_fan/, 'Wall fan'], [/^deco_vase/, 'Vase & flowers'],
 ];
 const OPENING_NAME = { window: 'Window', hatch: 'Hatch', pass: 'Open hatch', louvre: 'Louvre window', door: 'Doorway', opening: 'Opening', glassfixed: 'Glass panel' };

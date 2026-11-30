@@ -195,6 +195,7 @@ def build_materials():
     M["doorleaf"] = mat("Door leaf", (0.62, 0.60, 0.57), 0.5)
     M["greylam"] = mat("Light grey laminate", (0.46, 0.46, 0.46), 0.4)
     M["brass"] = mat("Burner brass", (0.55, 0.42, 0.22), 0.4, 1.0)
+    M["towel"] = mat("Tea towel", (0.30, 0.42, 0.55), 0.95)
     M["pvcwhite"] = mat("White PVC", (0.84, 0.84, 0.82), 0.35)
     M["pvc"] = mat("PVC pipe", (0.55, 0.56, 0.58), 0.45)
     M["interior"] = mat("Cabinet interior", (0.58, 0.57, 0.54), 0.7)
@@ -205,7 +206,7 @@ def build_materials():
     M["blackglass"] = mat("Black glass", (0.012, 0.012, 0.014), 0.08)
     M["iron"] = mat("Cast iron", (0.04, 0.04, 0.04), 0.6, 0.6)
     M["led"] = mat("LED strip", (1, 0.9, 0.7), 0.5, emit=(1.0, 0.82, 0.55), estr=6.0)
-    M["fridge"] = mat("Fridge dark red", (0.045, 0.006, 0.008), 0.22, 0.65)
+    M["fridge"] = mat("Fridge black gloss", (0.012, 0.012, 0.014), 0.08, 0.3)
     M["washer"] = mat("Washer white", (0.86, 0.86, 0.86), 0.3)
     M["washerdoor"] = mat("Washer door glass", (0.02, 0.02, 0.025), 0.05)
     M["display"] = mat("Display", (0.05, 0.05, 0.05), 0.2, emit=(0.6, 0.75, 1.0), estr=1.5)
@@ -671,6 +672,25 @@ def build_kitchen(M):
 
     front(C, M, "k_fridge", FX0 + 2, FX1 - 2, FY0 - 30, FY0, 15, FH - 5, "door", (0, -1),
           hinge=(FX1 - 2, FY0 - 30), mat="fridge", extra=fridge_extra)
+
+    # magnetic towel rack on the fridge's right side (west side panel, as seen from the front)
+    tw = Piece("deco_fridge_towel_rack", C)
+    for y in (6360, 6740):
+        tw.box(FX0 - 8, FX0, y - 25, y + 25, 1035, 1085, M["iron"], bevel=2)       # magnet pads
+        tw.box(FX0 - 45, FX0 - 8, y - 6, y + 6, 1050, 1065, M["steel"])            # arms
+    tw.cyl((FX0 - 45, 1058), 9, 6355, 6745, M["steel"], axis="y", segs=14)       # bar
+    tw.box(FX0 - 58, FX0 - 50, 6430, 6670, 760, 1066, M["towel"])                 # towel hanging over it
+    tw.box(FX0 - 40, FX0 - 32, 6430, 6670, 860, 1066, M["towel"])
+    tw.box(FX0 - 58, FX0 - 32, 6430, 6670, 1066, 1072, M["towel"])
+    tw.finish()
+
+    # pedal bin on the floor beside the fridge, against the south wall
+    tb = Piece("obs_trash_bin", C)
+    tb.rbox(1680, 1960, 6530, 6830, 20, 640, M["steel"], 60, segs=6)
+    tb.rbox(1675, 1965, 6525, 6835, 640, 665, M["iron"], 62, segs=6)
+    tb.box(1700, 1940, 6510, 6530, 0, 20, M["iron"])                               # base rim
+    tb.box(1760, 1880, 6490, 6530, 15, 35, M["iron"], bevel=3)                     # pedal
+    tb.finish()
 
     # ---- joinery on the bathroom wall (y 3000, x 2000..3580), facing south.
     # One open light-oak niche across the whole wall, drawers below, cabinets above.
