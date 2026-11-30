@@ -245,7 +245,7 @@ function buildAlcove(w, o) {
   boxAlong(geo.wall, w, a0 - B, a1 + B, 0, A.top + B, ...D(back, back + B)); addCollider(w, a0 - B, a1 + B, ...D(back, back + B));
   boxAlong(geo.wall, w, a0 - B, a0, 0, A.top, ...D(f, back)); addCollider(w, a0 - B, a0, ...D(f, back));
   boxAlong(geo.wall, w, a1, a1 + B, 0, A.top, ...D(f, back)); addCollider(w, a1, a1 + B, ...D(f, back));
-  boxAlong(geo.wall, w, a0 - B, a1 + B, A.top, A.top + B, ...D(f, back + B));
+  boxAlong(geo.wall, w, a0 - B, a1 + B, A.top, A.top + B, ...D(f, back + 100));
   alcoveSpecs.push({ w, a0, a1, d: D(-f, back), sd, back });
 }
 
@@ -419,7 +419,7 @@ for (const A of alcoveSpecs) {
   // white slatted laundry baskets standing in the recess
   const plastic = new THREE.MeshStandardMaterial({ color: '#f3f2ef', roughness: 0.5 });
   const basket = (s, clothes) => {
-    const [x, z] = pt(s, (back - w.t / 2) / 2 + w.t / 2 - 30);
+    const [x, z] = pt(s, (back - w.t / 2) / 2 + w.t / 2 - 45);
     const g = new THREE.Group(); g.position.set(x, RISE, z); g.rotation.y = -w.ang; house.add(g);
     const L = 0.46, D = 0.34, H = 0.3, T = 0.012;
     const part = (bw, bh, bd, px, py, pz, mat = plastic) => {

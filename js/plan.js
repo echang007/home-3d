@@ -12,7 +12,7 @@ export const WALLS = [
   { a: [100, 1750], b: [100, 10230], t: 200 },                                   // west: kitchen + dining
   { a: [100, 1800], b: [2050, 1800], t: 100, openings: [                          // kitchen window wall
     { from: 250, to: 1900, sill: 950, head: 2200, kind: 'window', trim: 'grey', panels: 3,
-      alcove: { from: 200, to: 1950, top: 800, depth: 400, side: -1 } }] },          // bucket recess under the window
+      alcove: { from: 200, to: 1950, top: 800, depth: 260, side: -1 } }] },          // bucket recess under the window
   { a: [2050, 300], b: [2050, 3000], t: 100, openings: [                          // toilet door off the kitchen recess
     { from: 2150, to: 2850, sill: 0, head: 2100, kind: 'door', leaf: 'trifold', foldTo: 'right' }] },
   { a: [2000, 300], b: [11650, 300], t: 200, openings: [                          // north facade
@@ -80,7 +80,7 @@ export const ROOMS = [
 export const OUTLINE = [[0, 1750], [2000, 1750], [2000, 200], [11650, 200], [11650, 13400], [1750, 13400], [0, 11650]];
 
 // clothes-pole holders outside the kitchen window: [x, y, z] of the tube root (mm)
-export const POLE_HOLDERS = [[950, 1250, 760], [1300, 1250, 760], [1650, 1250, 760]];
+export const POLE_HOLDERS = [[950, 1390, 760], [1300, 1390, 760], [1650, 1390, 760]];   // on the recess's outer face
 
 export const START = { x: 3080, y: 7350, facing: 0 };   // in the dining room, at the kitchen doorway
 
