@@ -560,7 +560,7 @@ const cabinetMats = [];
 const raycastTargets = [wallMesh];
 const manager = new THREE.LoadingManager();
 manager.onProgress = (_u, done, total) => { $('#loadbar').style.width = `${(done / total) * 100}%`; };
-manager.onLoad = () => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600); buildTags(); setupGlass(); mergeStatic(); placeLights(); invalidate(true); };
+manager.onLoad = () => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600); buildTags(); setupGlass(); mergeStatic(); placeLights(); invalidate(true); loadedAt = performance.now(); };
 const loader = new GLTFLoader(manager);
 loader.setRequestHeader({ 'Cache-Control': 'no-cache' });   // always revalidate models, so edits show up straight away
 for (const file of ['models/kitchen.glb', 'models/dining.glb', 'models/bath.glb']) {
@@ -1405,8 +1405,11 @@ renderer.setAnimationLoop(() => {
 const lastCam = new Float32Array(16), lastProj = new Float32Array(16);
 
 // step quality down on slow devices: first ambient occlusion (unless chosen), then resolution
-let slowFrames = 0, frameCount = 0, lastStep = 0;
+let slowFrames = 0, frameCount = 0, lastStep = 0, loadedAt = 0, lastRenderAt = 0;
 function adaptQuality(ms, dt) {
+  const now = performance.now(), gap = now - lastRenderAt; lastRenderAt = now;
+  // judge only steady, back-to-back frames after everything has loaded and settled
+  if (!loadedAt || now - loadedAt < 3000 || gap > 100) return;
   frameCount++;
   if (dt > 1 / 40) slowFrames++;
   if (frameCount < 90) return;
