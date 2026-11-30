@@ -861,8 +861,8 @@ def build_kitchen(M):
         sw.box(3562, 3568, y, y + 32, 1318, 1368, M["ceramic"], bevel=1)
     sw.finish()
 
-    ceiling_light(C, M, "ceil_light_k1", 1500, 3500, w=600, d=1200)
-    ceiling_light(C, M, "ceil_light_k2", 1800, 5500, w=600, d=1200)
+    ceiling_light(C, M, "ceil_light_k1", 1500, 3500, w=600, d=600)     # square panel nearer the window
+    ceiling_light(C, M, "ceil_light_k2", 1800, 5500, w=1200, d=600)    # long panel turned across the kitchen
 
 
 # ---------------------------------------------------------------- dining
