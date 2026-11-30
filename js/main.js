@@ -498,7 +498,7 @@ const cabinetMats = [];
 const raycastTargets = [wallMesh];
 const manager = new THREE.LoadingManager();
 manager.onProgress = (_u, done, total) => { $('#loadbar').style.width = `${(done / total) * 100}%`; };
-manager.onLoad = () => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600); buildTags(); };
+manager.onLoad = () => { $('#loading').classList.add('done'); setTimeout(() => $('#loading').remove(), 600); buildTags(); setupGlass(); };
 const loader = new GLTFLoader(manager);
 for (const file of ['models/kitchen.glb', 'models/dining.glb', 'models/bath.glb']) {
   loader.load(file, (gltf) => {
@@ -526,6 +526,32 @@ for (const file of ['models/kitchen.glb', 'models/dining.glb', 'models/bath.glb'
     }
     applyFinishes();
   }, undefined, (e) => console.error('load failed', file, e));
+}
+
+// ---------------------------------------------------------------- crystal tempered-glass backsplash (1G)
+// A one-off reflection snapshot of the kitchen, so the glass mirrors the room like the real thing.
+const glassMeshes = [];
+function setupGlass() {
+  furniture.traverse((o) => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (mats.some((m) => m.name === 'Grey glass')) glassMeshes.push(o);
+  });
+  if (!glassMeshes.length) return;
+  const rt = new THREE.WebGLCubeRenderTarget(isTouch ? 128 : 256, { type: THREE.HalfFloatType });
+  const cube = new THREE.CubeCamera(0.05, 30, rt);
+  cube.position.set(1.4, 1.3 + RISE, 4.6);
+  scene.add(cube);
+  const crystal = new THREE.MeshPhysicalMaterial({
+    name: 'Crystal glass', color: '#cdd2d6', roughness: 0.02, metalness: 0.25, reflectivity: 1,
+    clearcoat: 1, clearcoatRoughness: 0.01, envMap: rt.texture, envMapIntensity: 1.9,
+  });
+  for (const o of glassMeshes) {
+    o.material = Array.isArray(o.material) ? o.material.map((m) => (m.name === 'Grey glass' ? crystal : m)) : crystal;
+  }
+  person.visible = false;
+  cube.update(renderer, scene);
+  person.visible = mode === 'plan';
 }
 
 // ---------------------------------------------------------------- finishes

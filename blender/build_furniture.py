@@ -100,6 +100,20 @@ def walnut(name, seed, n=1024):
     return save_img(name, dark * (1 - k) + light * k)
 
 
+def sintered(name, seed, n=1024):
+    """Sintered stone: fine even grain, faint soft veins, satin look."""
+    rng = np.random.default_rng(seed)
+    Y, X = np.mgrid[0:n, 0:n] / n
+    t = fbm(n, n, 3, 3, 5, seed)
+    s1 = np.sin(2 * np.pi * (1 * X + 1 * Y) + 5.0 * t)
+    v = np.clip(1 - np.abs(s1) / 0.12, 0, 1) ** 3 * 0.35
+    cloud = fbm(n, n, 6, 6, 4, seed + 2)
+    grain = rng.random((n, n)) * 0.035
+    base = np.array([0.88, 0.875, 0.86])
+    col = base[None, None] * (1 - 0.05 * cloud[..., None] - grain[..., None]) - 0.18 * v[..., None]
+    return save_img(name, col)
+
+
 def wall_tile(name, seed, n=1024):
     """Grey marble-look 600 x 1200 wall tiles; the image spans 1.2 m x 1.2 m (2 tiles wide)."""
     Y, X = np.mgrid[0:n, 0:n] / n
@@ -178,12 +192,13 @@ def build_materials():
     walnut("walnut", 41)
     oak("oak", 51)
     wall_tile("tile_grey", 61)
+    sintered("sintered", 81)
     wood_grey("wood_grey", 71)
     M = {}
     M["front"] = mat("Cabinet white", (0.80, 0.77, 0.71), 0.55)
     M["gap"] = mat("Cabinet gap", (0.18, 0.18, 0.18), 0.8)
     M["plinth"] = mat("Plinth", (0.55, 0.53, 0.50), 0.6)
-    M["counter"] = mat("Marble white", rough=0.18, tex=TEX + "/marble_white.jpg")
+    M["counter"] = mat("Sintered stone", rough=0.32, tex=TEX + "/sintered.jpg")
     M["walnut"] = mat("Walnut", rough=0.45, tex=TEX + "/walnut.jpg")
     M["oak"] = mat("Light oak", rough=0.5, tex=TEX + "/oak.jpg")
     M["grain"] = mat("Grain", (0.62, 0.48, 0.30), 0.9)

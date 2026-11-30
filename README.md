@@ -15,7 +15,8 @@ It runs in the browser on a laptop or a phone.
 - **Kitchen** (25 mm above the dining room, with a sloped threshold):
   - West wall run: 3-burner gas hob, sink with plumbing in the cabinet below, and a two-level sauce pull-out.
   - Over the sink, a drying-rack cabinet with an open bottom. Two open shelves sit above the washer.
-  - Bathroom wall: an open light-grey niche running the full width, with drawers and a cupboard below and cabinets above.
+  - Worktops: sintered stone. Backsplash: crystal tempered glass.
+  - Bathroom wall: an open dark-grey niche running the full width, with drawers and a cupboard below and cabinets above.
   - LED strips under the cabinets light the worktops.
   - Single-door fridge in near-black dark red.
   - Bucket recess under the window, and light switches on wall 1E.
