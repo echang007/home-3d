@@ -794,10 +794,10 @@ def build_kitchen(M):
     dp.cyl((0, 8), 11, 140, 880, M["steel"], segs=10)
     dp.finish(loc=(345, 1862, 0))
 
-    # ---- 3-socket power point on the backsplash, top-left of the cooking zone (facing the room)
+    # ---- 3-socket power point on the backsplash, at the far left end of the cooking side (facing the room)
     hs = Piece("deco_hob_sockets", C)
     for k in range(3):
-        SY, SZ = 5480 + k * 88, 1420
+        SY, SZ = 6580 + k * 88, 1420   # flush to the left end of the backsplash
         hs.box(206, 216, SY, SY + 86, SZ, SZ + 86, M["ceramic"], bevel=2)
         hs.box(216, 220, SY + 12, SY + 50, SZ + 18, SZ + 68, M["ceramic"], bevel=1)
         for (dy, dz, w2, h2) in ((22, 52, 6, 10), (16, 26, 10, 6), (34, 26, 10, 6)):
