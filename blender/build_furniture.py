@@ -867,14 +867,14 @@ def build_kitchen(M):
     ap.box(2560, 2760, 3200, 3360, 1215, 1218, M["blackglass"])
     ap.cyl((2600, 3290), 12, 1218, 1224, M["brass"], segs=12); ap.cyl((2720, 3290), 12, 1218, 1224, M["brass"], segs=12)
     # kettle on its base, and a clear water jug
-    ap.cyl((3020, 3200), 95, 900, 918, M["blackplastic"], segs=28)            # kettle base + body
-    ap.cyl((3020, 3200), 80, 918, 1170, M["blackplastic"], r2=70, segs=28)
-    ap.cyl((3020, 3200), 30, 1170, 1185, M["iron"], segs=16)
-    ap.box(3095, 3115, 3185, 3215, 960, 1140, M["blackplastic"], bevel=4)
-    ap.cyl((2880, 3160), 55, 900, 1160, M["blackplastic"], segs=24)            # black flask
-    ap.cyl((2880, 3160), 40, 1160, 1185, M["iron"], segs=20)
-    ap.cyl((3170, 3270), 48, 900, 1140, M["clear"], segs=24)
-    ap.cyl((3170, 3270), 40, 1140, 1170, M["pot"], segs=20)
+    ap.cyl((3190, 3200), 95, 900, 918, M["blackplastic"], segs=28)            # kettle base + body
+    ap.cyl((3190, 3200), 80, 918, 1170, M["blackplastic"], r2=70, segs=28)
+    ap.cyl((3190, 3200), 30, 1170, 1185, M["iron"], segs=16)
+    ap.box(3265, 3285, 3185, 3215, 960, 1140, M["blackplastic"], bevel=4)
+    ap.cyl((2960, 3160), 55, 900, 1160, M["blackplastic"], segs=24)            # black flask
+    ap.cyl((2960, 3160), 40, 1160, 1185, M["iron"], segs=20)
+    ap.cyl((3430, 3230), 48, 900, 1140, M["clear"], segs=24)
+    ap.cyl((3430, 3230), 40, 1140, 1170, M["pot"], segs=20)
     # 3-socket power point on wall 1D (niche back panel), at the right-hand end
     for k in range(3):
         x0 = 3285 + k * 88
