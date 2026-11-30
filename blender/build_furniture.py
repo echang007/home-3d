@@ -646,14 +646,14 @@ def build_kitchen(M):
     p.box(240, 300, 3460, 3470, 1060, 1150, M["steel"])  # lever
     # roll-up stainless drying rack laid across the sink (rods bridge the bowl, beige silicone ends)
     rk = Piece("deco_sink_rack", C)
-    RY0, RY1 = 3060, 3540
+    RY0, RY1 = 2790, 3170   # right-hand end of the sink as you face it
     y = RY0 + 8
     while y < RY1 - 6:
         rk.cyl((y, 909), 6, 285, 765, M["steel"], axis="x", segs=8, smooth=True)
         y += 22
     rk.box(270, 290, RY0, RY1, 900, 914, M["beige"], bevel=3)
     rk.box(760, 780, RY0, RY1, 900, 914, M["beige"], bevel=3)
-    for (gx, gy) in ((470, 3200), (600, 3290)):                                   # two glasses drying
+    for (gx, gy) in ((470, 2900), (600, 3030)):                                   # two glasses drying
         rk.cyl((gx, gy), 38, 915, 1010, M["clear"], r2=34, segs=20)
     rk.finish()
 
@@ -780,6 +780,29 @@ def build_kitchen(M):
     dp.box(-130, 130, 0, 15, 40, 140, M["red"], bevel=4)
     dp.cyl((0, 8), 11, 140, 880, M["steel"], segs=10)
     dp.finish(loc=(345, 1862, 0))
+
+    # ---- 3-socket power point on the backsplash, top-left of the cooking zone (facing the room)
+    hs = Piece("deco_hob_sockets", C)
+    for k in range(3):
+        SY, SZ = 5480 + k * 88, 1420
+        hs.box(206, 216, SY, SY + 86, SZ, SZ + 86, M["ceramic"], bevel=2)
+        hs.box(216, 220, SY + 12, SY + 50, SZ + 18, SZ + 68, M["ceramic"], bevel=1)
+        for (dy, dz, w2, h2) in ((22, 52, 6, 10), (16, 26, 10, 6), (34, 26, 10, 6)):
+            hs.box(220, 221, SY + dy, SY + dy + w2, SZ + dz, SZ + dz + h2, M["iron"])
+        hs.box(216, 221, SY + 58, SY + 76, SZ + 30, SZ + 56, M["ceramic"], bevel=1)
+        hs.box(221, 222, SY + 64, SY + 70, SZ + 50, SZ + 54, M["red"])
+    hs.finish()
+
+    # ---- power socket on the west wall above the washer (switched 13A, facing the room)
+    so = Piece("deco_washer_socket", C)
+    SY, SZ = 2240, 1080
+    so.box(200, 210, SY, SY + 86, SZ, SZ + 86, M["ceramic"], bevel=2)
+    so.box(210, 214, SY + 12, SY + 50, SZ + 18, SZ + 68, M["ceramic"], bevel=1)
+    for (dy, dz, w2, h2) in ((22, 52, 6, 10), (16, 26, 10, 6), (34, 26, 10, 6)):
+        so.box(214, 215, SY + dy, SY + dy + w2, SZ + dz, SZ + dz + h2, M["iron"])
+    so.box(210, 215, SY + 58, SY + 76, SZ + 30, SZ + 56, M["ceramic"], bevel=1)
+    so.box(215, 216, SY + 64, SY + 70, SZ + 50, SZ + 54, M["red"])
+    so.finish()
 
     # ---- washer, north end of the run
     w = Piece("obs_washer", C)
