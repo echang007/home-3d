@@ -216,8 +216,8 @@ def build_materials():
     M["pvcwhite"] = mat("White PVC", (0.84, 0.84, 0.82), 0.35)
     M["sinkblack"] = mat("Black granite sink", (0.018, 0.018, 0.02), 0.35)
     M["pvc"] = mat("PVC pipe", (0.16, 0.17, 0.18), 0.45)
-    M["interior"] = mat("Cabinet interior", (0.58, 0.57, 0.54), 0.7)
-    M["tray"] = mat("Drawer tray", (0.70, 0.70, 0.69), 0.6)
+    M["interior"] = mat("Cabinet interior", rough=0.75, tex=TEX + "/laminate_grey.jpg")   # from the laminate sample photo
+    M["tray"] = M["interior"]   # drawer boxes in the same grey laminate
     M["fridgein"] = mat("Fridge liner", (0.88, 0.88, 0.88), 0.35)
     M["splash"] = mat("Grey glass", (0.40, 0.40, 0.41), 0.06)
     M["steel"] = mat("Steel", (0.75, 0.75, 0.76), 0.28, 1.0)
@@ -415,25 +415,25 @@ def carcass(p, M, x0, x1, y0, y1, z0, z1, face, mat=None, shelves=1, bottom=True
     T = 18
     m = mat or M["interior"]
     if bottom:
-        p.box(x0, x1, y0, y1, z0, z0 + T, m)
+        p.box(x0, x1, y0, y1, z0, z0 + T, m, uv=0.5)
     if top:
-        p.box(x0, x1, y0, y1, z1 - T, z1, m)
+        p.box(x0, x1, y0, y1, z1 - T, z1, m, uv=0.5)
     if face == "+x":
         zs = sides_z1 or z1
-        p.box(x0, x0 + T, y0, y1, z0, zs, m)
-        p.box(x0, x1, y0, y0 + T, z0, zs, m); p.box(x0, x1, y1 - T, y1, z0, zs, m)
+        p.box(x0, x0 + T, y0, y1, z0, zs, m, uv=0.5)
+        p.box(x0, x1, y0, y0 + T, z0, zs, m, uv=0.5); p.box(x0, x1, y1 - T, y1, z0, zs, m, uv=0.5)
     else:
         back = (y0, y0 + T) if face == "+y" else (y1 - T, y1)
-        p.box(x0, x1, back[0], back[1], z0, z1, m)
-        p.box(x0, x0 + T, y0, y1, z0, z1, m); p.box(x1 - T, x1, y0, y1, z0, z1, m)
+        p.box(x0, x1, back[0], back[1], z0, z1, m, uv=0.5)
+        p.box(x0, x0 + T, y0, y1, z0, z1, m, uv=0.5); p.box(x1 - T, x1, y0, y1, z0, z1, m, uv=0.5)
     for k in range(1, shelves + 1):
         z = z0 + (z1 - z0) * k / (shelves + 1)
         if face == "+x":
-            p.box(x0 + T, x1 - 30, y0 + T, y1 - T, z - 9, z + 9, m)
+            p.box(x0 + T, x1 - 30, y0 + T, y1 - T, z - 9, z + 9, m, uv=0.5)
         elif face == "+y":
-            p.box(x0 + T, x1 - T, y0 + T, y1 - 30, z - 9, z + 9, m)
+            p.box(x0 + T, x1 - T, y0 + T, y1 - 30, z - 9, z + 9, m, uv=0.5)
         else:
-            p.box(x0 + T, x1 - T, y0 + 30, y1 - T, z - 9, z + 9, m)
+            p.box(x0 + T, x1 - T, y0 + 30, y1 - T, z - 9, z + 9, m, uv=0.5)
 
 
 def _tray(p, M, x0, x1, y0, y1, z0, z1, n, depth, m):
@@ -443,16 +443,16 @@ def _tray(p, M, x0, x1, y0, y1, z0, z1, n, depth, m):
         xf = x0 if n[0] > 0 else x1
         xb = xf - depth * n[0]
         X0, X1 = sorted((xf, xb)); ya, yb = y0 + 30, y1 - 30
-        p.box(X0, X1, ya, yb, z0 + 20, z0 + 20 + T, m)
-        p.box(X0, X1, ya, ya + T, z0 + 20, zt, m); p.box(X0, X1, yb - T, yb, z0 + 20, zt, m)
-        p.box(min(xb, xb + T * n[0]), max(xb, xb + T * n[0]), ya, yb, z0 + 20, zt, m)
+        p.box(X0, X1, ya, yb, z0 + 20, z0 + 20 + T, m, uv=0.5)
+        p.box(X0, X1, ya, ya + T, z0 + 20, zt, m, uv=0.5); p.box(X0, X1, yb - T, yb, z0 + 20, zt, m, uv=0.5)
+        p.box(min(xb, xb + T * n[0]), max(xb, xb + T * n[0]), ya, yb, z0 + 20, zt, m, uv=0.5)
     else:
         yf = y0 if n[1] > 0 else y1
         yb = yf - depth * n[1]
         Y0, Y1 = sorted((yf, yb)); xa, xb = x0 + 30, x1 - 30
-        p.box(xa, xb, Y0, Y1, z0 + 20, z0 + 20 + T, m)
-        p.box(xa, xa + T, Y0, Y1, z0 + 20, zt, m); p.box(xb - T, xb, Y0, Y1, z0 + 20, zt, m)
-        p.box(xa, xb, min(yb, yb + T * n[1]), max(yb, yb + T * n[1]), z0 + 20, zt, m)
+        p.box(xa, xb, Y0, Y1, z0 + 20, z0 + 20 + T, m, uv=0.5)
+        p.box(xa, xa + T, Y0, Y1, z0 + 20, zt, m, uv=0.5); p.box(xb - T, xb, Y0, Y1, z0 + 20, zt, m, uv=0.5)
+        p.box(xa, xb, min(yb, yb + T * n[1]), max(yb, yb + T * n[1]), z0 + 20, zt, m, uv=0.5)
 
 
 def front(C, M, prefix, x0, x1, y0, y1, z0, z1, kind, n, hinge=None, mat="front",
@@ -825,10 +825,10 @@ def build_kitchen(M):
     j.box(NX0, NX1, 3000, 3620, 870, 900, M["counter"], bevel=1.5, uv=1.2)
     # niche lining: back, east side, top, floating shelf.
     # The west end is left open so the niche opens towards the sink run.
-    j.box(NX0, NX1, 3000, 3015, 900, 1950, M["greylam"], uv=1.0)
-    j.box(NX1 - 18, NX1, 3000, 3600, 900, 1950, M["greylam"], uv=1.0)
-    j.box(NX0, NX1, 3000, 3600, 1932, 1950, M["greylam"], uv=1.0)
-    j.box(NX0, NX1 - 18, 3015, 3300, 1390, 1420, M["greylam"], uv=1.0)
+    j.box(NX0, NX1, 3000, 3015, 900, 1950, M["interior"], uv=0.5)
+    j.box(NX1 - 18, NX1, 3000, 3600, 900, 1950, M["interior"], uv=0.5)
+    j.box(NX0, NX1, 3000, 3600, 1932, 1950, M["interior"], uv=0.5)
+    j.box(NX0, NX1 - 18, 3015, 3300, 1390, 1420, M["interior"], uv=0.5)
     j.box(NX0 + 20, NX1 - 40, 3520, 3540, 1926, 1932, M["led"])
     j.box(NX0 + 20, NX1 - 40, 3260, 3280, 1384, 1390, M["led"])
     # four upper doors over the niche
