@@ -91,6 +91,9 @@
   .sw-text { display: grid; min-width: 0; }
   .sw-text small { color: var(--muted); font-size: 12.5px; }
   .fine { color: var(--muted); font-size: 13px; margin: 14px 2px 0; }
+  .bright { width: 100%; accent-color: var(--ink); height: 32px; }
+  .check { display: flex; gap: 8px; align-items: center; margin: 10px 2px 0; font-size: 14px; }
+  .check input { width: 20px; height: 20px; accent-color: var(--ink); }
 
   #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #f3f1ec; transition: opacity .5s; z-index: 5; }
   #loading.done { opacity: 0; pointer-events: none; }
@@ -102,13 +105,15 @@
     #mini { width: 104px; height: 120px; }
     #mapCard h1 { font-size: 12.5px; }
     .seg button { padding: 8px 11px; }
+    #bottom { flex-direction: column; align-items: flex-end; }
+    #sheet { bottom: calc(14px + var(--sa-b)); right: calc(12px + var(--sa-r)); z-index: 3; }
   }
 </style>
 <script type="importmap">
   { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
 </script>
 </head>
-<body data-mode="third">
+<body data-mode="first">
 <canvas id="c"></canvas>
 <div id="labels"></div>
 <div id="tags"></div>
@@ -119,8 +124,7 @@
     <canvas id="mini" aria-label="Floor plan. Tap a room to go there."></canvas>
   </div>
   <div class="seg panel" role="group" aria-label="View">
-    <button data-mode="third" aria-pressed="true">Walk</button>
-    <button data-mode="first" aria-pressed="false">Eyes</button>
+    <button data-mode="first" aria-pressed="true">Walk</button>
     <button data-mode="plan" aria-pressed="false">Plan</button>
   </div>
 </div>
@@ -133,6 +137,7 @@
 <div id="joy"><div id="knob"></div></div>
 
 <div id="bottom">
+  <button id="btnFull" class="pill panel" title="Full screen (F)">Full screen</button>
   <button id="btnTags" class="pill panel" aria-pressed="false" title="Show part codes (or hold Shift)">Tags</button>
   <button id="btnRooms" class="pill panel">Go to</button>
   <button id="btnFinish" class="pill panel">Finishes</button>

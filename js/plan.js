@@ -6,17 +6,19 @@ export const CEIL = 2600;
 
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
-// kind: window | hatch | door | opening | glassfixed     sill/head in mm above floor
+// kind: window | pass (open hole) | door | opening | glassfixed     sill/head in mm above floor
 export const WALLS = [
   // ---------- exterior
   { a: [100, 1750], b: [100, 10230], t: 200 },                                   // west: kitchen + dining
   { a: [0, 100], b: [2050, 100], t: 200, h: 1000 },                               // yard parapet
   { a: [100, 100], b: [100, 1750], t: 200, h: 1000 },
   { a: [100, 1800], b: [2050, 1800], t: 100, openings: [                          // kitchen window wall
-    { from: 650, to: 1900, sill: 950, head: 2200, kind: 'window', trim: 'wood' }] },
-  { a: [2050, 300], b: [2050, 3000], t: 100 },
+    { from: 650, to: 1900, sill: 950, head: 2200, kind: 'window', trim: 'grey',
+      alcove: { from: 800, to: 1800, top: 800, depth: 400, side: -1 } }] },          // bucket recess under the window
+  { a: [2050, 300], b: [2050, 3000], t: 100, openings: [                          // toilet door off the kitchen recess
+    { from: 2150, to: 2850, sill: 0, head: 2100, kind: 'door', leaf: false }] },
   { a: [2000, 300], b: [11650, 300], t: 200, openings: [                          // north facade
-    { from: 2350, to: 3250, sill: 1500, head: 2100, kind: 'window' },
+    { from: 2350, to: 3250, sill: 1500, head: 2100, kind: 'louvre' },
     { from: 3950, to: 4950, sill: 1500, head: 2100, kind: 'window' },
     { from: 5700, to: 7800, sill: 900, head: 2100, kind: 'window' },
     { from: 8900, to: 11000, sill: 900, head: 2100, kind: 'window' }] },
@@ -33,8 +35,8 @@ export const WALLS = [
   { a: [100, 10230], b: [100, 11650], t: 200, h: 1050 },
   // ---------- interior
   { a: [100, 6900], b: [3630, 6900], t: 100, openings: [                          // kitchen | dining
-    { from: 900, to: 1500, sill: 1150, head: 1800, kind: 'hatch' },
-    { from: 2680, to: 3480, sill: 0, head: 2100, kind: 'door' }] },
+    { from: 900, to: 1500, sill: 1150, head: 1800, kind: 'pass' },
+    { from: 2680, to: 3480, sill: 0, head: 2100, kind: 'door', leaf: false }] },
   { a: [3630, 2900], b: [3630, 6900], t: 100 },                                   // kitchen east (solid)
   { a: [3630, 6900], b: [3630, 13300], t: 100, openings: [                        // dining + balcony east
     { from: 7860, to: 9365, sill: 0, head: 2400, kind: 'opening' },
@@ -70,7 +72,7 @@ export const ROOMS = [
   { id: 'bed2', name: 'Bedroom 2', floor: 'bedroom', spawn: [8875, 5300, 0], lights: [[9900, 3200]], poly: rect(8425, 400, 11450, 5950) },
   { id: 'bed3', name: 'Bedroom 3', floor: 'bedroom', spawn: [8875, 9400, 180], lights: [[9900, 11000]], poly: rect(8375, 8800, 11450, 13200) },
   { id: 'bath2', name: 'Main bath', floor: 'bath', spawn: [4900, 1700, 270], lights: [[4500, 1600]], poly: rect(3705, 400, 5300, 2800) },
-  { id: 'bath1', name: 'Bathroom', floor: 'bath', poly: rect(2100, 400, 3555, 2900), noVisit: true },
+  { id: 'bath1', name: 'Toilet', floor: 'bath', spawn: [2350, 2500, 90], poly: rect(2100, 400, 3555, 2900) },
   { id: 'balcony', name: 'Balcony', floor: 'outdoor', spawn: [3200, 12300, 270],
     poly: [[200, 10230], [3580, 10230], [3580, 13200], [1750, 13200], [200, 11650]] },
   { id: 'yard', name: 'Yard', floor: 'outdoor', poly: rect(200, 200, 2000, 1750), noVisit: true },

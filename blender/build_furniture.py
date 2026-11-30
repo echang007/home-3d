@@ -100,12 +100,38 @@ def walnut(name, seed, n=1024):
     return save_img(name, dark * (1 - k) + light * k)
 
 
+def wall_tile(name, seed, n=1024):
+    """Grey marble-look 600 x 1200 wall tiles; the image spans 1.2 m x 1.2 m (2 tiles wide)."""
+    Y, X = np.mgrid[0:n, 0:n] / n
+    t = fbm(n, n, 4, 4, 5, seed)
+    s1 = np.sin(2 * np.pi * (1 * X + 2 * Y) + 6.0 * t)
+    v = np.clip(1 - np.abs(s1) / 0.05, 0, 1) ** 2 * 0.5
+    c = fbm(n, n, 3, 3, 4, seed + 3)
+    base = np.array([0.74, 0.74, 0.73])
+    col = base[None, None] * (1 - 0.07 * c[..., None]) * (1 - 0.18 * v[..., None]) + 0.18 * v[..., None]
+    g = 3
+    col[:, :g] = col[:, -g:] = 0.84
+    col[:, n // 2 - g // 2:n // 2 + g // 2 + 1] = 0.84
+    col[:g, :] = col[-g:, :] = 0.84
+    return save_img(name, col)
+
+
+def wood_grey(name, seed, n=1024):
+    Y, X = np.mgrid[0:n, 0:n] / n
+    warp = fbm(n, n, 2, 2, 3, seed)
+    rings = 0.5 + 0.5 * np.sin(2 * np.pi * (5 * Y + 0.3 * warp))
+    streak = fbm(n, n, 128, 2, 3, seed + 5)
+    k = np.clip(0.35 * rings + 0.65 * streak, 0, 1)[..., None]
+    dark = np.array([0.20, 0.17, 0.15]); light = np.array([0.36, 0.31, 0.27])
+    return save_img(name, dark * (1 - k) + light * k)
+
+
 def oak(name, seed, n=1024):
     Y, X = np.mgrid[0:n, 0:n] / n
     warp = fbm(n, n, 2, 2, 3, seed)
-    rings = 0.5 + 0.5 * np.sin(2 * np.pi * (10 * Y + 2.0 * warp))
-    streak = fbm(n, n, 96, 3, 3, seed + 5)
-    k = np.clip(0.45 * rings + 0.55 * streak, 0, 1)[..., None]
+    rings = 0.5 + 0.5 * np.sin(2 * np.pi * (6 * Y + 0.35 * warp))
+    streak = fbm(n, n, 128, 2, 3, seed + 5)
+    k = np.clip(0.3 * rings + 0.7 * streak, 0, 1)[..., None]
     dark = np.array([0.66, 0.52, 0.36]); light = np.array([0.84, 0.72, 0.55])
     return save_img(name, dark * (1 - k) + light * k)
 
@@ -151,6 +177,8 @@ def build_materials():
     marble("marble_runner", (0.36, 0.31, 0.27), (0.50, 0.45, 0.40), 31, veins=2, strength=0.35, cloud=0.12)
     walnut("walnut", 41)
     oak("oak", 51)
+    wall_tile("tile_grey", 61)
+    wood_grey("wood_grey", 71)
     M = {}
     M["front"] = mat("Cabinet white", (0.80, 0.77, 0.71), 0.55)
     M["gap"] = mat("Cabinet gap", (0.18, 0.18, 0.18), 0.8)
@@ -159,6 +187,15 @@ def build_materials():
     M["walnut"] = mat("Walnut", rough=0.45, tex=TEX + "/walnut.jpg")
     M["oak"] = mat("Light oak", rough=0.5, tex=TEX + "/oak.jpg")
     M["grain"] = mat("Grain", (0.62, 0.48, 0.30), 0.9)
+    M["walltile"] = mat("Grey marble wall tile", rough=0.25, tex=TEX + "/tile_grey.jpg")
+    M["vanity"] = mat("Vanity wood", rough=0.55, tex=TEX + "/wood_grey.jpg")
+    M["ceramic"] = mat("Ceramic white", (0.86, 0.86, 0.85), 0.08)
+    M["chrome"] = mat("Chrome", (0.9, 0.9, 0.92), 0.08, 1.0)
+    M["mirror"] = mat("Mirror", (0.62, 0.68, 0.70), 0.06, 0.35)
+    M["doorleaf"] = mat("Door leaf", (0.62, 0.60, 0.57), 0.5)
+    M["greylam"] = mat("Light grey laminate", (0.46, 0.46, 0.46), 0.4)
+    M["brass"] = mat("Burner brass", (0.55, 0.42, 0.22), 0.4, 1.0)
+    M["pvc"] = mat("PVC pipe", (0.55, 0.56, 0.58), 0.45)
     M["interior"] = mat("Cabinet interior", (0.58, 0.57, 0.54), 0.7)
     M["tray"] = mat("Drawer tray", (0.70, 0.70, 0.69), 0.6)
     M["fridgein"] = mat("Fridge liner", (0.88, 0.88, 0.88), 0.35)
@@ -167,7 +204,7 @@ def build_materials():
     M["blackglass"] = mat("Black glass", (0.012, 0.012, 0.014), 0.08)
     M["iron"] = mat("Cast iron", (0.04, 0.04, 0.04), 0.6, 0.6)
     M["led"] = mat("LED strip", (1, 0.9, 0.7), 0.5, emit=(1.0, 0.82, 0.55), estr=6.0)
-    M["fridge"] = mat("Fridge black", (0.025, 0.025, 0.03), 0.3, 0.5)
+    M["fridge"] = mat("Fridge dark red", (0.045, 0.006, 0.008), 0.22, 0.65)
     M["washer"] = mat("Washer white", (0.86, 0.86, 0.86), 0.3)
     M["washerdoor"] = mat("Washer door glass", (0.02, 0.02, 0.025), 0.05)
     M["display"] = mat("Display", (0.05, 0.05, 0.05), 0.2, emit=(0.6, 0.75, 1.0), estr=1.5)
@@ -352,11 +389,12 @@ def _name(prefix, kind):
     return "%s_%s_%02d" % (prefix, kind, _count[k])
 
 
-def carcass(p, M, x0, x1, y0, y1, z0, z1, face, mat=None, shelves=1):
+def carcass(p, M, x0, x1, y0, y1, z0, z1, face, mat=None, shelves=1, bottom=True):
     """Hollow cabinet box open on one side ('+x', '+y' or '-y')."""
     T = 18
     m = mat or M["interior"]
-    p.box(x0, x1, y0, y1, z0, z0 + T, m)
+    if bottom:
+        p.box(x0, x1, y0, y1, z0, z0 + T, m)
     p.box(x0, x1, y0, y1, z1 - T, z1, m)
     if face == "+x":
         p.box(x0, x0 + T, y0, y1, z0, z1, m)
@@ -400,7 +438,7 @@ def front(C, M, prefix, x0, x1, y0, y1, z0, z1, kind, n, hinge=None, mat="front"
     p.box(x0, x1, y0, y1, z0, z1, M[mat], bevel=1.5, uv=0.9)
     if extra:
         extra(p)
-    if kind == "drawer":
+    if kind == "drawer" and tray:
         _tray(p, M, x0, x1, y0, y1, z0, z1, n, depth, M[tray])
     ob = p.finish(origin=(hinge[0], hinge[1], z0) if kind == "door" else None)
     ob["kind"] = kind
@@ -432,6 +470,64 @@ def fronts_south(C, M, prefix, xa, xb, y0, y1, z0, z1, kind, hinge="left", gap=2
     front(C, M, prefix, x0, x1, y0, y1, z0 + gap, z1 - gap, kind, (0, 1), hinge=hp if kind == "door" else None)
 
 
+def dish_rack(p, M, x0, x1, y0, y1, z, plates=True):
+    """Stainless wire dish rack: rim frame, cross rods, and plate dividers or cup rails."""
+    r = 3
+    for xx in (x0, x1):
+        p.cyl((xx, z), r, y0, y1, M["steel"], axis="y", segs=6, smooth=False)
+    for yy in (y0, y1):
+        p.cyl((yy, z), r, x0, x1, M["steel"], axis="x", segs=6, smooth=False)
+    y = y0 + 40
+    while y < y1 - 20:
+        p.cyl((y, z - 4), 2, x0, x1, M["steel"], axis="x", segs=5, smooth=False)
+        y += 45
+    if plates:
+        y = y0 + 30
+        while y < y1 - 20:
+            for xx in (x0 + 60, x1 - 60):
+                p.cyl((xx, y), 2.2, z, z + 150, M["steel"], segs=5, smooth=False)
+            y += 32
+    else:
+        for xx in (x0 + 40, (x0 + x1) / 2, x1 - 40):
+            p.cyl((xx, z + 60), 2.5, y0, y1, M["steel"], axis="y", segs=5, smooth=False)
+        for yy in (y0, y1):
+            for xx in (x0, x1):
+                p.cyl((xx, yy), 3, z, z + 60, M["steel"], segs=5, smooth=False)
+    # a few plates / bowls so it reads as a drying rack
+    if plates:
+        for k in range(5):
+            yc = y0 + 120 + k * 48
+            p.cyl((yc, z + 110), 110, (x0 + x1) / 2 - 6, (x0 + x1) / 2 + 6, M["pot"], axis="y", segs=24)
+    else:
+        for k in range(3):
+            p.cyl(((x0 + x1) / 2, y0 + 150 + k * 170), 65, z + 4, z + 70, M["pot"], r2=45, segs=20)
+
+
+def sauce_pullout(C, M, xf0, xf1, ya, yb, z0, z1):
+    """Narrow full-height pull-out with two wire basket levels (bottles, sauces)."""
+    g = 2.5
+    Y0, Y1 = ya + g, yb - g
+    XB = xf0 - 480
+
+    def baskets(q):
+        for zl in (z0 + 70, z0 + 430):
+            q.box(XB, xf0, Y0 + 15, Y1 - 15, zl, zl + 4, M["steel"])
+            for yy in (Y0 + 15, Y1 - 15):
+                q.cyl((yy, zl + 70), 4, XB, xf0, M["steel"], axis="x", segs=6, smooth=False)
+            q.cyl((Y0 + 15, zl + 35), 3, XB, xf0, M["steel"], axis="x", segs=6, smooth=False)
+            q.cyl((Y1 - 15, zl + 35), 3, XB, xf0, M["steel"], axis="x", segs=6, smooth=False)
+            q.box(XB, XB + 4, Y0 + 15, Y1 - 15, zl, zl + 80, M["steel"])
+            cols = (M["red"], M["clear"], M["teal"], M["flower"])
+            for k, xb in enumerate((XB + 60, XB + 170, XB + 280, XB + 390)):
+                h = 190 if k % 2 == 0 else 150
+                q.cyl((xb, (Y0 + Y1) / 2), 32, zl + 4, zl + 4 + h, cols[k], segs=14)
+                q.cyl((xb, (Y0 + Y1) / 2), 13, zl + 4 + h, zl + 4 + h + 35, cols[k], segs=10)
+        for (xx, yy) in ((XB + 2, Y0 + 15), (XB + 2, Y1 - 15)):
+            q.cyl((xx, yy), 5, z0 + 60, z1 - 80, M["steel"], segs=8)
+
+    front(C, M, "k_sauce", xf0, xf1, Y0, Y1, z0 + g, z1 - g, "drawer", (1, 0), extra=baskets, tray=None)
+
+
 def ceiling_light(col, M, name, x, y):
     p = Piece(name, col)
     p.cyl((x, y), 240, 2585, 2600, M["gold"], segs=40)
@@ -451,8 +547,11 @@ def build_kitchen(M):
     rows = [1, 3, 1, 1, 1, 2, 1, 1]
     for i, r in enumerate(rows):
         ya, yb = sorted((mods[i], mods[i + 1]))
-        carcass(p, M, 200, 780, ya, yb, 100, 870, "+x", shelves=1 if r == 1 else 0)
-        fronts_west(C, M, "k_base", 782, 800, ya, yb, 100, 870, rows=r, hinge_south=(i % 2 == 0))
+        carcass(p, M, 200, 780, ya, yb, 100, 870, "+x", shelves=0 if i in (2, 6, 7) else (1 if r == 1 else 0))
+        if i == 2:
+            sauce_pullout(C, M, 782, 800, ya, yb, 100, 870)
+        else:
+            fronts_west(C, M, "k_base", 782, 800, ya, yb, 100, 870, rows=r, hinge_south=(i % 2 == 0))
     # countertop with the sink opening (sink y 2770..3570, x 300..750)
     S0, S1 = 2770, 3570
     for (ya, yb) in ((Y0, S0), (S1, Y1)):
@@ -464,17 +563,50 @@ def build_kitchen(M):
     p.box(300, 310, S0, S1, 690, 900, M["steel"]); p.box(740, 750, S0, S1, 690, 900, M["steel"])
     p.box(300, 750, S0, S0 + 10, 690, 900, M["steel"]); p.box(300, 750, S1 - 10, S1, 690, 900, M["steel"])
     p.cyl((525, 3170), 25, 690, 692, M["iron"])
+    # plumbing in the under-sink cabinet: tailpiece, P-trap into the wall, angle valves + hoses
+    p.cyl((525, 3170), 21, 680, 500, M["pvc"])
+    p.cyl((3170, 500), 21, 525, 400, M["pvc"], axis="x")
+    p.cyl((400, 3170), 21, 500, 610, M["pvc"])
+    p.cyl((3170, 610), 21, 400, 218, M["pvc"], axis="x")
+    for (x, y, z) in ((525, 3170, 500), (400, 3170, 500), (400, 3170, 610)):
+        p.cyl((x, y), 25, z - 22, z + 22, M["pvc"], segs=12)
+    for yv in (3360, 3480):
+        p.cyl((yv, 450), 9, 218, 262, M["chrome"], axis="x")
+        p.box(255, 275, yv - 15, yv + 15, 435, 465, M["chrome"], bevel=2)
+        p.box(258, 272, yv - 6, yv + 6, 465, 490, M["chrome"])
+        p.cyl((265, yv), 6, 465, 868, M["steel"], segs=8)
     # tall gooseneck tap
     p.cyl((250, 3420), 28, 900, 930, M["steel"])
     p.cyl((250, 3420), 16, 930, 1310, M["steel"])
     p.cyl((3420, 1310), 14, 236, 420, M["steel"], axis="x")
     p.cyl((420, 3420), 16, 1300, 1225, M["steel"])
     p.box(240, 300, 3460, 3470, 1060, 1150, M["steel"])  # lever
-    # 2-burner hob
-    p.box(300, 720, 4640, 5360, 900, 906, M["blackglass"], bevel=1)
-    for yc in (4820, 5180):
-        p.cyl((510, yc), 105, 906, 916, M["iron"], segs=6, smooth=False)
-        p.cyl((510, yc), 45, 916, 930, M["iron"])
+    # 3-burner gas hob: big wok burner in the middle, two small burners either side
+    p.box(270, 770, 4570, 5430, 900, 908, M["blackglass"], bevel=2)
+    for (yc, big) in ((4760, False), (5000, True), (5240, False)):
+        R = 125 if big else 85            # pan support reach
+        rb = 62 if big else 38            # burner
+        xc = 490
+        p.cyl((xc, yc), rb + 14, 908, 916, M["iron"], segs=24)
+        p.cyl((xc, yc), rb, 916, 930, M["brass"], segs=24)
+        p.cyl((xc, yc), rb * 0.72, 930, 938, M["iron"], segs=24)
+        if big:
+            p.cyl((xc, yc), rb * 0.38, 938, 944, M["brass"], segs=20)
+        # cast-iron pan supports: four solid bars pointing in, plus a square frame
+        for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            a0, a1 = rb + 16, R
+            if dx:
+                xs = sorted((xc + dx * a0, xc + dx * a1))
+                p.box(xs[0], xs[1], yc - 7, yc + 7, 908, 952, M["iron"])
+            else:
+                ys = sorted((yc + dy * a0, yc + dy * a1))
+                p.box(xc - 7, xc + 7, ys[0], ys[1], 908, 952, M["iron"])
+        for (x0b, x1b, y0b, y1b) in ((xc - R, xc + R, yc - R, yc - R + 12), (xc - R, xc + R, yc + R - 12, yc + R),
+                                     (xc - R, xc - R + 12, yc - R, yc + R), (xc + R - 12, xc + R, yc - R, yc + R)):
+            p.box(x0b, x1b, y0b, y1b, 908, 935, M["iron"])
+        # control knob on the front edge of the glass
+        p.cyl((725, yc), 22, 908, 930, M["iron"], segs=18)
+        p.box(717, 733, yc - 4, yc + 4, 930, 934, M["steel"])
     p.finish()
 
     # ---- west wall: backsplash, wall cabinets, hood
@@ -485,7 +617,12 @@ def build_kitchen(M):
             (4963, 4444, 1800, 350), (4444, 3931, 1590, 350), (3931, 3431, 1590, 350),
             (3431, 2413, 1420, 380)]
     for i, (ya, yb, zb, d) in enumerate(secs):
-        carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=1)
+        if i == len(secs) - 1:  # over the sink: open-bottom dish-drying cabinet
+            carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=0, bottom=False)
+            dish_rack(u, M, 220, 200 + d - 40, yb + 25, ya - 25, zb + 90, plates=True)
+            dish_rack(u, M, 220, 200 + d - 40, yb + 25, ya - 25, zb + 520, plates=False)
+        else:
+            carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=1)
         front(C, M, "k_wall", 200 + d - 18, 200 + d, yb + 2, ya - 2, zb + 2, 2598, "door", (1, 0),
               hinge=(200 + d, ya - 2 if i % 2 == 0 else yb + 2))
         if zb < 1700:
@@ -493,6 +630,12 @@ def build_kitchen(M):
     u.box(200, 580, 4510, 5410, 1680, 1800, M["blackglass"], bevel=2)
     u.box(260, 560, 4560, 5360, 1670, 1680, M["steel"])
     u.finish()
+
+    # ---- two open shelves above the washer, from the over-sink cabinet to the window wall
+    ws = Piece("deco_washer_shelves", C)
+    for z in (1450, 1850):
+        ws.box(200, 550, 1850, 2413, z - 25, z, M["greylam"], bevel=1.5)
+    ws.finish()
 
     # ---- washer, north end of the run
     w = Piece("obs_washer", C)
@@ -504,71 +647,79 @@ def build_kitchen(M):
     w.cyl((2380, 800), 22, 804, 815, M["steel"], axis="x")
     w.finish()
 
-    # ---- fridge against the south wall, facing north: French doors over two freezer drawers
+    # ---- fridge against the south wall, facing north: single full-height door, dark red
+    FX0, FX1, FY0, FY1, FH = 2000, 2600, 6200, 6850, 1850
     f = Piece("obs_fridge", C)
-    carcass(f, M, 1770, 2600, 6170, 6850, 0, 1800, "-y", mat=M["fridge"], shelves=0)
-    f.box(1788, 2582, 6170, 6832, 940, 990, M["fridgein"])
-    f.box(1788, 2582, 6800, 6832, 990, 1782, M["fridgein"])
-    for z in (1250, 1500):
-        f.box(1788, 2582, 6200, 6800, z - 4, z + 4, M["clear"])
-    f.box(1788, 1806, 6170, 6832, 990, 1782, M["fridgein"]); f.box(2564, 2582, 6170, 6832, 990, 1782, M["fridgein"])
-    f.box(1788, 2582, 6170, 6832, 1764, 1782, M["fridgein"])
+    carcass(f, M, FX0, FX1, FY0, FY1, 0, FH, "-y", mat=M["fridge"], shelves=0)
+    f.box(FX0 + 18, FX1 - 18, FY1 - 50, FY1 - 18, 18, FH - 18, M["fridgein"])        # back liner
+    f.box(FX0 + 18, FX0 + 30, FY0, FY1 - 18, 18, FH - 18, M["fridgein"])
+    f.box(FX1 - 30, FX1 - 18, FY0, FY1 - 18, 18, FH - 18, M["fridgein"])
+    f.box(FX0 + 18, FX1 - 18, FY0, FY1 - 18, 18, 60, M["fridgein"])
+    f.box(FX0 + 18, FX1 - 18, FY0, FY1 - 18, FH - 60, FH - 18, M["fridgein"])
+    f.box(FX0 + 30, FX1 - 30, FY0 + 20, FY1 - 50, 1480, 1500, M["fridgein"])          # freezer box floor
+    for z in (560, 900, 1200):
+        f.box(FX0 + 30, FX1 - 30, FY0 + 30, FY1 - 50, z - 4, z + 4, M["clear"])
+    f.box(FX0 + 40, FX1 - 40, FY0 + 40, FY1 - 60, 70, 300, M["clear"])                # crisper
     f.finish()
 
-    def handle(x0, x1, z0, z1):
-        return lambda q: q.box(x0, x1, 6122, 6140, z0, z1, M["steel"])
+    def fridge_extra(q):
+        q.box(FX0 + 35, FX0 + 55, FY0 - 55, FY0 - 30, 900, 1500, M["steel"])            # vertical handle
+        q.box(FX0 + 40, FX0 + 50, FY0 - 30, FY0 - 25, 900, 910, M["steel"])
+        q.box(FX0 + 40, FX0 + 50, FY0 - 30, FY0 - 25, 1490, 1500, M["steel"])
+        q.box(FX1 - 120, FX1 - 50, FY0 - 32, FY0 - 30, 1650, 1700, M["steel"])           # badge
 
-    def left_door_extra(q):
-        handle(1850, 2120, 990, 1005)(q)
-        q.box(2060, 2130, 6136, 6140, 1500, 1620, M["display"])
-
-    front(C, M, "k_fridge", 1772, 2183, 6140, 6170, 965, 1795, "door", (0, -1), hinge=(1772, 6140),
-          mat="fridge", extra=left_door_extra)
-    front(C, M, "k_fridge", 2187, 2598, 6140, 6170, 965, 1795, "door", (0, -1), hinge=(2598, 6140),
-          mat="fridge", extra=handle(2250, 2520, 990, 1005))
-    front(C, M, "k_fridge", 1772, 2183, 6140, 6170, 25, 955, "drawer", (0, -1), mat="fridge",
-          extra=handle(1850, 2120, 915, 930), depth=560, tray="fridgein")
-    front(C, M, "k_fridge", 2187, 2598, 6140, 6170, 25, 955, "drawer", (0, -1), mat="fridge",
-          extra=handle(2250, 2520, 915, 930), depth=560, tray="fridgein")
+    front(C, M, "k_fridge", FX0 + 2, FX1 - 2, FY0 - 30, FY0, 15, FH - 5, "door", (0, -1),
+          hinge=(FX1 - 2, FY0 - 30), mat="fridge", extra=fridge_extra)
 
     # ---- joinery on the bathroom wall (y 3000, x 2000..3580), facing south.
-    # Open niche bay (x 2000..2980) in light oak + tall pantry in the east corner (x 2980..3580).
+    # One open light-oak niche across the whole wall, drawers below, cabinets above.
     j = Piece("obs_bath_joinery", C)
-    NX0, NX1, TX1 = 2000, 2980, 3580
-    j.box(NX0, TX1, 3000, 3550, 0, 100, M["plinth"])
-    carcass(j, M, NX0, NX1, 3000, 3580, 100, 870, "+y", shelves=0)
+    NX0, NX1 = 2000, 3580
+    MID = (NX0 + NX1) / 2
+    j.box(NX0, NX1, 3000, 3550, 0, 100, M["plinth"])
+    carcass(j, M, NX0, MID, 3000, 3580, 100, 870, "+y", shelves=0)
+    carcass(j, M, MID, NX1, 3000, 3580, 100, 870, "+y", shelves=0)
+    # left column: three drawers; right column: one drawer + a hinged cabinet door above it
     for (z0, z1) in ((100, 357), (357, 613), (613, 870)):
-        fronts_south(C, M, "k_niche", NX0, NX1, 3580, 3600, z0, z1, "drawer")
+        fronts_south(C, M, "k_niche", NX0, MID, 3580, 3600, z0, z1, "drawer")
+    fronts_south(C, M, "k_niche", MID, NX1, 3580, 3600, 100, 357, "drawer")
+    fronts_south(C, M, "k_niche", MID, NX1, 3580, 3600, 357, 870, "door", hinge="right")
     j.box(NX0, NX1, 3000, 3620, 870, 900, M["counter"], bevel=1.5, uv=1.2)
-    # niche lining: back, sides, top, floating shelf
-    j.box(NX0, NX1, 3000, 3015, 900, 1950, M["oak"], uv=1.0)
-    j.box(NX0, NX0 + 18, 3000, 3600, 900, 1950, M["oak"], uv=1.0)
-    j.box(NX1 - 18, NX1, 3000, 3600, 900, 1950, M["oak"], uv=1.0)
-    j.box(NX0, NX1, 3000, 3600, 1932, 1950, M["oak"], uv=1.0)
-    j.box(NX0 + 18, NX1 - 18, 3015, 3300, 1390, 1420, M["oak"], uv=1.0)
-    j.box(NX0 + 40, NX1 - 40, 3520, 3540, 1926, 1932, M["led"])
-    j.box(NX0 + 40, NX1 - 40, 3260, 3280, 1384, 1390, M["led"])
-    # uppers over the niche
-    carcass(j, M, NX0, NX1, 3000, 3580, 1950, 2600, "+y", shelves=1)
-    fronts_south(C, M, "k_niche", NX0, (NX0 + NX1) / 2, 3580, 3600, 1950, 2598, "door", hinge="left")
-    fronts_south(C, M, "k_niche", (NX0 + NX1) / 2, NX1, 3580, 3600, 1950, 2598, "door", hinge="right")
-    # tall pantry in the corner, floor to ceiling
-    carcass(j, M, NX1, TX1, 3000, 3580, 100, 1950, "+y", shelves=3)
-    carcass(j, M, NX1, TX1, 3000, 3580, 1950, 2600, "+y", shelves=1)
-    fronts_south(C, M, "k_pantry", NX1, TX1, 3580, 3600, 100, 1950, "door", hinge="right")
-    fronts_south(C, M, "k_pantry", NX1, TX1, 3580, 3600, 1950, 2598, "door", hinge="right")
+    # niche lining: back, east side, top, floating shelf.
+    # The west end is left open so the niche opens towards the sink run.
+    j.box(NX0, NX1, 3000, 3015, 900, 1950, M["greylam"], uv=1.0)
+    j.box(NX1 - 18, NX1, 3000, 3600, 900, 1950, M["greylam"], uv=1.0)
+    j.box(NX0, NX1, 3000, 3600, 1932, 1950, M["greylam"], uv=1.0)
+    j.box(NX0, NX1 - 18, 3015, 3300, 1390, 1420, M["greylam"], uv=1.0)
+    j.box(NX0 + 20, NX1 - 40, 3520, 3540, 1926, 1932, M["led"])
+    j.box(NX0 + 20, NX1 - 40, 3260, 3280, 1384, 1390, M["led"])
+    # four upper doors over the niche
+    W4 = (NX1 - NX0) / 4
+    for k in range(4):
+        xa = NX0 + k * W4
+        carcass(j, M, xa, xa + W4, 3000, 3580, 1950, 2600, "+y", shelves=1)
+        fronts_south(C, M, "k_niche", xa, xa + W4, 3580, 3600, 1950, 2598, "door",
+                     hinge="left" if k % 2 == 0 else "right")
     j.finish()
 
     # plant on the shelf, storage jars on the counter
     d = Piece("deco_niche_props", C)
-    d.cyl((2500, 3160), 85, 1420, 1560, M["pot"], r2=95)
+    d.cyl((2600, 3160), 85, 1420, 1560, M["pot"], r2=95)
     for (dx, dy, dz, r) in ((0, 0, 1640, 110), (-80, 40, 1600, 80), (90, 30, 1590, 75), (20, 90, 1550, 70)):
-        d.cyl((2500 + dx, 3160 + dy), r, dz - r * 0.6, dz + r * 0.6, M["leaf"], r2=r * 0.4, segs=7, smooth=False)
-    for (x, h) in ((2300, 230), (2420, 190)):
+        d.cyl((2600 + dx, 3160 + dy), r, dz - r * 0.6, dz + r * 0.6, M["leaf"], r2=r * 0.4, segs=7, smooth=False)
+    for (x, h) in ((3150, 230), (3270, 190)):
         d.cyl((x, 3200), 55, 900, 900 + h, M["clear"])
         d.cyl((x, 3200), 50, 905, 900 + h * 0.7, M["grain"])
         d.cyl((x, 3200), 57, 900 + h, 900 + h + 25, M["oak"])
     d.finish()
+
+    # light switches on the east wall (1E), shoulder height, just inside the doorway
+    sw = Piece("deco_light_switches", C)
+    sw.box(3568, 3580, 6430, 6576, 1300, 1386, M["ceramic"], bevel=2)
+    for k in range(3):
+        y = 6448 + k * 38
+        sw.box(3562, 3568, y, y + 32, 1318, 1368, M["ceramic"], bevel=1)
+    sw.finish()
 
     ceiling_light(C, M, "ceil_light_k1", 1450, 3300)
     ceiling_light(C, M, "ceil_light_k2", 1900, 5500)
@@ -665,6 +816,91 @@ def build_dining(M):
     ceiling_light(C, M, "ceil_light_d1", 1890, 8540)
 
 
+# ---------------------------------------------------------------- common toilet (bath1)
+def build_bath(M):
+    C = clear_coll("bath")
+    _count.clear()
+    X0, X1, Y0, Y1 = 2100, 3555, 400, 2900
+    T = 8
+    # tiled walls (west wall has the door from the kitchen recess, north wall the louvre window)
+    w = Piece("deco_bath_tiles", C)
+    w.box(X0, X0 + T, Y0, 2150, 0, 2600, M["walltile"], uv=1.2)
+    w.box(X0, X0 + T, 2850, Y1, 0, 2600, M["walltile"], uv=1.2)
+    w.box(X0, X0 + T, 2150, 2850, 2100, 2600, M["walltile"], uv=1.2)
+    w.box(X1 - T, X1, Y0, Y1, 0, 2600, M["walltile"], uv=1.2)
+    w.box(X0, X1, Y1 - T, Y1, 0, 2600, M["walltile"], uv=1.2)
+    w.box(X0, 2350, Y0, Y0 + T, 0, 2600, M["walltile"], uv=1.2)
+    w.box(3250, X1, Y0, Y0 + T, 0, 2600, M["walltile"], uv=1.2)
+    w.box(2350, 3250, Y0, Y0 + T, 0, 1500, M["walltile"], uv=1.2)
+    w.box(2350, 3250, Y0, Y0 + T, 2100, 2600, M["walltile"], uv=1.2)
+    # tiled pipe ledge along the east wall, white trim on top
+    w.box(3435, X1 - T, 1250, 2600, 0, 1000, M["walltile"], uv=1.2)
+    w.box(3425, X1 - T, 1250, 2600, 1000, 1015, M["ceramic"])
+    # stainless rack in the shower corner, under the window
+    w.box(2700, 3100, Y0 + T + 20, Y0 + T + 130, 1200, 1205, M["chrome"])
+    w.box(2700, 3100, Y0 + T + 125, Y0 + T + 130, 1200, 1260, M["chrome"])
+    for xx in (2700, 3100):
+        w.box(xx - 3, xx + 3, Y0 + T, Y0 + T + 130, 1200, 1270, M["chrome"])
+    # floor drain
+    w.box(3050, 3200, 1500, 1650, 0, 4, M["steel"])
+    w.finish()
+
+    # shower set on the east wall: mixer, rail, head, hose
+    sh = Piece("deco_shower", C)
+    sh.cyl((900, 1000), 28, X1 - T - 90, X1 - T, M["chrome"], axis="x")
+    sh.cyl((X1 - T - 70, 1000), 22, 780, 1020, M["chrome"], axis="y")
+    sh.box(X1 - T - 110, X1 - T - 60, 860, 880, 1030, 1050, M["chrome"])
+    sh.cyl((X1 - T - 25, 900), 12, 1000, 2050, M["chrome"])
+    sh.box(X1 - T - 40, X1 - T, 880, 920, 1600, 1650, M["chrome"])
+    sh.cyl((X1 - T - 150, 900), 60, 2020, 2050, M["chrome"], segs=24)
+    sh.cyl((900, 2060), 10, X1 - T - 150, X1 - T - 20, M["chrome"], axis="x")
+    sh.cyl((X1 - T - 60, 880), 7, 600, 1000, M["chrome"], segs=8)
+    sh.finish()
+
+    # wall-hung vanity (dark wood) with ceramic basin + mirror cabinet above
+    VY0, VY1 = 1250, 1850
+    v = Piece("obs_vanity", C)
+    carcass(v, M, 2995, 3435, VY0, VY1, 450, 880, "+x", mat=M["vanity"], shelves=0)
+    v.box(2955, 3435, VY0 - 10, VY1 + 10, 880, 960, M["ceramic"], bevel=8)
+    v.box(3010, 3330, VY0 + 60, VY1 - 60, 958, 961, M["chrome"])   # drain ring area
+    v.box(3020, 3320, VY0 + 70, VY1 - 70, 961, 962, M["ceramic"])
+    v.cyl((3390, 1550), 22, 960, 1100, M["chrome"])
+    v.cyl((1550, 1095), 13, 3260, 3390, M["chrome"], axis="x")
+    v.box(3370, 3410, 1540, 1560, 1100, 1130, M["chrome"])
+    v.cyl((3200, 450), 20, 0, 450, M["steel"])                       # trap pipe
+    v.finish()
+    front(C, M, "b_vanity", 2975, 2995, VY0 + 2, (VY0 + VY1) / 2 - 2, 455, 820, "door", (-1, 0),
+          hinge=(2975, VY0 + 2), mat="vanity")
+    front(C, M, "b_vanity", 2975, 2995, (VY0 + VY1) / 2 + 2, VY1 - 2, 455, 820, "door", (-1, 0),
+          hinge=(2975, VY1 - 2), mat="vanity")
+    mc = Piece("deco_mirror_cabinet", C)
+    carcass(mc, M, 3415, X1 - T, VY0 + 20, VY1 - 20, 1350, 2150, "+x", mat=M["vanity"], shelves=2)
+    mc.finish()
+    front(C, M, "b_mirror", 3395, 3415, VY0 + 22, VY1 - 22, 1352, 2148, "door", (-1, 0),
+          hinge=(3395, VY0 + 22), mat="mirror")
+
+    # one-piece toilet against the ledge, bidet spray beside it
+    t = Piece("obs_toilet", C)
+    t.rbox(3255, 3435, 2060, 2440, 380, 800, M["ceramic"], 40, segs=4)
+    t.rbox(3240, 3445, 2050, 2450, 795, 815, M["ceramic"], 30, segs=4)
+    t.rbox(2780, 3300, 2085, 2415, 0, 390, M["ceramic"], 150, segs=8)
+    t.rbox(2750, 3290, 2075, 2425, 390, 420, M["ceramic"], 165, segs=8)
+    t.box(3300, 3340, 2120, 2140, 700, 740, M["chrome"])
+    t.finish()
+    b = Piece("deco_bidet_spray", C)
+    b.box(X1 - T - 30, X1 - T, 2735, 2765, 480, 540, M["chrome"])
+    b.cyl((X1 - T - 40, 2750), 12, 520, 640, M["steel"])
+    b.cyl((X1 - T - 40, 2750), 7, 120, 520, M["steel"], segs=8)
+    b.box(3425, X1 - T, 2600, 2900, 250, 270, M["steel"])            # water pipe along the wall
+    b.finish()
+
+    # the door in from the kitchen recess: starts open, click to close
+    d = front(C, M, "b_toilet", 2060, 2100, 2152, 2848, 2, 2048, "door", (1, 0),
+              hinge=(2100, 2152), mat="doorleaf")
+    d["start_open"] = 1.0
+    ceiling_light(C, M, "ceil_light_b1", 2800, 1700)
+
+
 # ---------------------------------------------------------------- export
 def export(colname):
     vl = SC.view_layers[0]
@@ -683,12 +919,14 @@ def export(colname):
                                   export_extras=True)
 
 
-def run(which=("kitchen", "dining"), do_export=True):
+def run(which=("kitchen", "dining", "bath"), do_export=True):
     M = build_materials()
     if "kitchen" in which:
         build_kitchen(M)
     if "dining" in which:
         build_dining(M)
+    if "bath" in which:
+        build_bath(M)
     if do_export:
         for w in which:
             export(w)
