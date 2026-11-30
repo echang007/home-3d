@@ -823,17 +823,29 @@ def build_kitchen(M):
             hs.box(220, 221, SY + dy, SY + dy + w2, SZ + dz, SZ + dz + h2, M["iron"])
         hs.box(216, 221, SY + 58, SY + 76, SZ + 30, SZ + 56, M["ceramic"], bevel=1)
         hs.box(221, 222, SY + 64, SY + 70, SZ + 50, SZ + 54, M["red"])
+    SY = 6580                                                                         # steamer plug in the first socket
+    hs.box(220, 249, SY + 6, SY + 46, SZ + 14, SZ + 72, M["blackplastic"], bevel=5)
+    hs.cyl((234, SY + 26), 4, 905, SZ + 14, M["blackplastic"], segs=8)               # cord down the backsplash
+    hs.cyl((SY + 26, 905), 4, 234, 300, M["blackplastic"], axis="x", segs=8)          # into the back of the steamer
     hs.finish()
 
-    # ---- power socket on the west wall above the washer (switched 13A, facing the room)
+    # ---- twin switched socket on the west wall above the washer, washer plugged into the left one
     so = Piece("deco_washer_socket", C)
-    SY, SZ = 2240, 1080
-    so.box(200, 210, SY, SY + 86, SZ, SZ + 86, M["ceramic"], bevel=2)
-    so.box(210, 214, SY + 12, SY + 50, SZ + 18, SZ + 68, M["ceramic"], bevel=1)
-    for (dy, dz, w2, h2) in ((22, 52, 6, 10), (16, 26, 10, 6), (34, 26, 10, 6)):
-        so.box(214, 215, SY + dy, SY + dy + w2, SZ + dz, SZ + dz + h2, M["iron"])
-    so.box(210, 215, SY + 58, SY + 76, SZ + 30, SZ + 56, M["ceramic"], bevel=1)
-    so.box(215, 216, SY + 64, SY + 70, SZ + 50, SZ + 54, M["red"])
+    SY, SZ = 2200, 1080
+    so.box(200, 210, SY, SY + 146, SZ, SZ + 86, M["ceramic"], bevel=2)               # 2-gang plate
+    for g in (0, 73):
+        y0 = SY + g
+        so.box(210, 213, y0 + 8, y0 + 44, SZ + 18, SZ + 68, M["ceramic"], bevel=1)
+        for (dy, dz, w2, h2) in ((15, 52, 6, 10), (9, 26, 10, 6), (27, 26, 10, 6)):
+            so.box(213, 214, y0 + dy, y0 + dy + w2, SZ + dz, SZ + dz + h2, M["iron"])
+        so.box(210, 215, y0 + 50, y0 + 66, SZ + 30, SZ + 56, M["ceramic"], bevel=1)   # rocker switch
+        so.box(215, 216, y0 + 55, y0 + 61, SZ + 50, SZ + 54, M["red"])                 # red "on" mark
+    # washer plug in the left socket, cable dropping down behind the machine
+    so.box(213, 243, SY + 6, SY + 46, SZ + 14, SZ + 72, M["pot"], bevel=5)
+    so.box(243, 247, SY + 14, SY + 38, SZ + 24, SZ + 62, M["pot"], bevel=2)
+    so.cyl((228, SY + 26), 5, 870, SZ + 14, M["pot"], segs=10)                        # cable down from the plug
+    so.box(208, 233, SY + 21, SY + 31, 865, 875, M["pot"], bevel=3)                   # over the gap
+    so.cyl((210, SY + 26), 5, 600, 870, M["pot"], segs=10)                            # down behind the washer
     so.finish()
 
     # ---- washer, north end of the run
@@ -847,7 +859,7 @@ def build_kitchen(M):
     w.finish()
 
     # ---- fridge against the south wall, facing north: single full-height door, dark red
-    FX0, FX1, FY0, FY1, FH = 2000, 2600, 6200, 6850, 1850
+    FX0, FX1, FY0, FY1, FH = 2000, 2600, 6140, 6790, 1850   # 60 mm air gap to the wall behind
     f = Piece("obs_fridge", C)
     carcass(f, M, FX0, FX1, FY0, FY1, 0, FH, "-y", mat=M["fridge"], shelves=0)
     f.box(FX0 + 18, FX1 - 18, FY1 - 50, FY1 - 18, 18, FH - 18, M["fridgein"])        # back liner
@@ -878,13 +890,13 @@ def build_kitchen(M):
     # magnetic towel rack on the fridge's right side (west side panel, as seen from the front)
     tw = Piece("deco_fridge_towel_rack", C)
     Z = 1580   # bar at eye level
-    for y in (6360, 6740):
+    for y in (6300, 6680):
         tw.box(FX0 - 8, FX0, y - 25, y + 25, Z - 23, Z + 27, M["iron"], bevel=2)   # magnet pads
         tw.box(FX0 - 45, FX0 - 8, y - 6, y + 6, Z - 8, Z + 7, M["steel"])          # arms
-    tw.cyl((FX0 - 45, Z), 9, 6355, 6745, M["steel"], axis="y", segs=14)          # bar
-    tw.box(FX0 - 58, FX0 - 50, 6430, 6670, Z - 300, Z + 8, M["towel"])           # towel hanging over it
-    tw.box(FX0 - 40, FX0 - 32, 6430, 6670, Z - 200, Z + 8, M["towel"])
-    tw.box(FX0 - 58, FX0 - 32, 6430, 6670, Z + 8, Z + 14, M["towel"])
+    tw.cyl((FX0 - 45, Z), 9, 6295, 6685, M["steel"], axis="y", segs=14)          # bar
+    tw.box(FX0 - 58, FX0 - 50, 6370, 6610, Z - 300, Z + 8, M["towel"])           # towel hanging over it
+    tw.box(FX0 - 40, FX0 - 32, 6370, 6610, Z - 200, Z + 8, M["towel"])
+    tw.box(FX0 - 58, FX0 - 32, 6370, 6610, Z + 8, Z + 14, M["towel"])
     tw.finish()
 
     # Roborock Qrevo S dock (340 W x 487 D x 521 H mm) with the robot parked, right of the fridge (seen from the front)
@@ -902,6 +914,21 @@ def build_kitchen(M):
     rd.cyl(((DX0 + DX1) / 2, DY0 + 140), 42, 118, 140, M["iron"], segs=20)           # LiDAR turret
     rd.box((DX0 + DX1) / 2 - 60, (DX0 + DX1) / 2 + 60, DY0 - 12, DY0 + 5, 50, 90, M["blackglass"])  # front sensor
     rd.finish()
+
+    # twin socket on the wall behind the fridge (in the air gap): fridge plugged in on the right, robot dock on the left
+    bs = Piece("deco_fridge_socket", C)
+    BX, BZ, W = 2060, 330, 6850
+    bs.box(BX, BX + 146, W - 10, W, BZ, BZ + 86, M["ceramic"], bevel=2)
+    for g in (0, 73):
+        x0 = BX + g
+        bs.box(x0 + 8, x0 + 44, W - 13, W - 10, BZ + 18, BZ + 68, M["ceramic"], bevel=1)
+        bs.box(x0 + 50, x0 + 66, W - 15, W - 10, BZ + 30, BZ + 56, M["ceramic"], bevel=1)
+        bs.box(x0 + 55, x0 + 61, W - 16, W - 15, BZ + 50, BZ + 54, M["red"])
+        bs.box(x0 + 6, x0 + 46, W - 42, W - 13, BZ + 14, BZ + 72, M["pot"] if g else M["blackplastic"], bevel=5)  # plugs
+    bs.cyl((BX + 99, BZ + 14), 4, FY1, W - 42, M["pot"], axis="y", segs=8)              # fridge cord into its back
+    bs.cyl((BX + 26, W - 28), 4, 6, BZ + 14, M["blackplastic"], segs=8)                # dock cord down to the floor
+    bs.cyl((W - 28, 6), 4, DX1 - 40, BX + 26, M["blackplastic"], axis="x", segs=8)     # along the skirting into the dock
+    bs.finish()
 
     # ---- joinery on the bathroom wall (y 3000, x 2000..3580), facing south.
     # One open light-oak niche across the whole wall, drawers below, cabinets above.
@@ -983,6 +1010,13 @@ def build_kitchen(M):
             ap.box(x0 + dx, x0 + dx + w2, 3029, 3030, Z0 + dz, Z0 + dz + h2, M["iron"])
         ap.box(x0 + 58, x0 + 76, 3025, 3030, Z0 + 30, Z0 + 56, M["ceramic"], bevel=1)       # rocker switch
         ap.box(x0 + 64, x0 + 70, 3030, 3031, Z0 + 50, Z0 + 54, M["red"])                    # on indicator
+    # air fryer plugged into the left socket, kettle base into the middle one; cords run along the back of the counter
+    for (x0, xs, ys, yc) in ((3285, 2400, 3060, 3036), (3373, 3125, 3200, 3047)):
+        px = x0 + 31
+        ap.box(x0 + 10, x0 + 52, 3029, 3058, Z0 + 14, Z0 + 72, M["blackplastic"], bevel=5)  # plug
+        ap.cyl((px, yc), 4, 905, Z0 + 14, M["blackplastic"], segs=8)                      # cord down the back panel
+        ap.cyl((yc, 905), 4, min(xs, px), max(xs, px), M["blackplastic"], axis="x", segs=8)  # along the counter
+        ap.cyl((xs, 905), 4, yc, ys, M["blackplastic"], axis="y", segs=8)                 # into the appliance
     ap.finish()
 
     # light switches on the east wall (1E), shoulder height, just inside the doorway
