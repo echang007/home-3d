@@ -16,7 +16,7 @@ export const WALLS = [
     { from: 650, to: 1900, sill: 950, head: 2200, kind: 'window', trim: 'grey',
       alcove: { from: 800, to: 1800, top: 800, depth: 400, side: -1 } }] },          // bucket recess under the window
   { a: [2050, 300], b: [2050, 3000], t: 100, openings: [                          // toilet door off the kitchen recess
-    { from: 2150, to: 2850, sill: 0, head: 2100, kind: 'door', leaf: false }] },
+    { from: 2150, to: 2850, sill: 0, head: 2100, kind: 'door', leaf: 'trifold', foldTo: 'right' }] },
   { a: [2000, 300], b: [11650, 300], t: 200, openings: [                          // north facade
     { from: 2350, to: 3250, sill: 1500, head: 2100, kind: 'louvre' },
     { from: 3950, to: 4950, sill: 1500, head: 2100, kind: 'window' },

@@ -30,7 +30,15 @@ try { exposure = Number(localStorage.getItem('home3d.exposure')) || exposure; } 
 renderer.toneMappingExposure = exposure;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#c9dbe6');
+{
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d'), grd = g.createLinearGradient(0, 0, 0, 256);
+  grd.addColorStop(0, '#7fb0de'); grd.addColorStop(0.42, '#cfe1ef'); grd.addColorStop(0.5, '#eef2f2');
+  grd.addColorStop(0.53, '#b9c4b0'); grd.addColorStop(1, '#8e9c86');
+  g.fillStyle = grd; g.fillRect(0, 0, 4, 256);
+  const sky = new THREE.CanvasTexture(c); sky.colorSpace = THREE.SRGBColorSpace; sky.mapping = THREE.EquirectangularReflectionMapping;
+  scene.background = sky;
+}
 scene.fog = new THREE.Fog('#c9dbe6', 30, 90);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -381,21 +389,28 @@ const rampMesh = (() => {
   return m;
 })();
 const alcoveFloors = [];
+const PLINTH = 0.08;
+const whiteTile = (() => {
+  const t = floorTexture({ base: '#f1f0ec', grout: '#cbc7c0', cloud: 0.03 }); t.repeat.set(1 / 0.2, 1 / 0.2);
+  const n = groutNormal(); n.repeat.copy(t.repeat);
+  return new THREE.MeshStandardMaterial({ map: t, normalMap: n, roughness: 0.25 });
+})();
 for (const A of alcoveSpecs) {
   const { w, a0, a1, sd, back } = A;
   const pt = (s, d) => [(w.a[0] + w.ux * s + w.nx * d * sd) * MM, (w.a[1] + w.uy * s + w.ny * d * sd) * MM];
   const c = [pt(a0, -w.t / 2), pt(a1, -w.t / 2), pt(a1, back), pt(a0, back)];
+  // raised white-tiled plinth the buckets stand on
   const shape = new THREE.Shape(c.map(([x, z]) => new THREE.Vector2(x, -z)));
-  const g = new THREE.ShapeGeometry(shape); g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, KITCHEN.mesh.material); m.position.y = RISE + 0.001; m.receiveShadow = true;
-  house.add(m); alcoveFloors.push(m);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: PLINTH, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, whiteTile); m.position.y = RISE; m.castShadow = m.receiveShadow = true;
+  house.add(m);
   const bucket = (s, col, r) => {
     const [x, z] = pt(s, (back - w.t / 2) / 2 + w.t / 2 - 40);
     const b = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, 0.3, 28, 1, true),
       new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, side: THREE.DoubleSide }));
-    b.position.set(x, RISE + 0.15, z); b.castShadow = b.receiveShadow = true; house.add(b);
+    b.position.set(x, RISE + PLINTH + 0.15, z); b.castShadow = b.receiveShadow = true; house.add(b);
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(r * 0.82, 28), b.material);
-    bottom.rotation.x = -Math.PI / 2; bottom.position.set(x, RISE + 0.004, z); house.add(bottom);
+    bottom.rotation.x = -Math.PI / 2; bottom.position.set(x, RISE + PLINTH + 0.004, z); house.add(bottom);
   };
   bucket(a0 + 230, '#c23a2c', 0.15); bucket(a0 + 560, '#2f6db5', 0.16);
 }
@@ -420,8 +435,31 @@ function roomLight(x, z) {
 }
 for (const room of ROOMS) for (const [x, y] of room.lights || []) roomLight(x * MM, y * MM);
 
-// ---------------------------------------------------------------- under-cabinet LED strips (real light on the worktops)
+// ---------------------------------------------------------------- daylight through the windows
 RectAreaLightUniformsLib.init();
+if (!isTouch) {
+  const lit = new Set(['kitchen', 'living', 'master', 'bed2', 'bed3']);
+  for (const w of WALLS) for (const o of w.openings || []) {
+    if (o.kind !== 'window') continue;
+    const horiz = Math.abs(w.ux) > Math.abs(w.uy);
+    const sAt = (v) => (horiz ? (v - w.a[0]) / w.ux : (v - w.a[1]) / w.uy);
+    const sm = (sAt(o.from) + sAt(o.to)) / 2;
+    for (const side of [1, -1]) {
+      const r = faceRoom(w, sm, side);
+      if (!r || !lit.has(r.id)) continue;
+      const d = w.t / 2 + 20;
+      const x = (w.a[0] + w.ux * sm + w.nx * side * d) * MM, z = (w.a[1] + w.uy * sm + w.ny * side * d) * MM;
+      const y = (o.sill + o.head) / 2 * MM + (r.id === 'kitchen' ? RISE : 0);
+      const l = new THREE.RectAreaLight('#e4eef8', 2.2, Math.abs(o.to - o.from) * MM, (o.head - o.sill) * MM);
+      l.position.set(x, y, z);
+      l.lookAt(x + w.nx * side, y, z + w.ny * side);
+      scene.add(l);
+      break;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- under-cabinet LED strips (real light on the worktops)
 function ledStrip(x, y, z, w, d, power = 40) {
   const l = new THREE.RectAreaLight('#ffd6a0', power, w, d);
   l.position.set(x, y, z); l.rotation.x = -Math.PI / 2; scene.add(l);
@@ -594,7 +632,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const el = $('#joy'); el.style.left = `${e.clientX}px`; el.style.top = `${e.clientY}px`; el.classList.add('on');
   } else {
     looks.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (looks.size === 2) { const [a, b] = [...looks.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist }; }
+    if (looks.size === 2) { const [a, b] = [...looks.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom }; }
   }
   hideHint();
 });
@@ -608,10 +646,11 @@ canvas.addEventListener('pointermove', (e) => {
     return;
   }
   const l = looks.get(e.pointerId); if (!l) return;
-  if (looks.size === 2 && pinch && mode === 'third') {
+  if (looks.size === 2 && pinch) {
     l.x = e.clientX; l.y = e.clientY;
     const [a, b] = [...looks.values()];
-    dist = THREE.MathUtils.clamp(pinch.dist * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 0.9, 4.5);
+    zoom = THREE.MathUtils.clamp(pinch.zoom * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 0.35, 1.35);
+    applyFov();
     return;
   }
   const s = e.pointerType === 'mouse' ? 0.0042 : 0.0058;
@@ -631,7 +670,12 @@ canvas.addEventListener('pointerup', (e) => {
   else if (isTap && !wasJoy && e.pointerType !== 'mouse') interactAt(e.clientX, e.clientY);
 });
 canvas.addEventListener('pointercancel', endPointer);
-canvas.addEventListener('wheel', (e) => { if (mode === 'third') { dist = THREE.MathUtils.clamp(dist + e.deltaY * 0.002, 0.9, 4.5); e.preventDefault(); } }, { passive: false });
+let zoom = 1;   // 1 = normal lens; <1 zooms in, >1 widens
+canvas.addEventListener('wheel', (e) => {
+  if (mode === 'plan') return;
+  zoom = THREE.MathUtils.clamp(zoom * Math.exp(e.deltaY * 0.0012), 0.35, 1.35);
+  applyFov(); e.preventDefault();
+}, { passive: false });
 
 const ray = new THREE.Raycaster();
 
@@ -649,8 +693,54 @@ function registerOpenable(node) {
   if (u.start_open) { o.target = 1; o.amt = 0.999; }
 }
 // interior door leaves, standing open into the bedroom / bathroom side; click to close
+// tri-fold door: three panels that fold and stack at one jamb ('right' as seen from the kitchen side)
+function buildTrifold(w, o) {
+  const kitchenSide = faceRoom(w, (o.s0 + o.s1) / 2, 1)?.id === 'kitchen' ? 1 : -1;
+  const nK = { x: w.nx * kitchenSide, y: w.ny * kitchenSide };        // points into the kitchen
+  const view = { x: -nK.x, y: -nK.y };                                // looking from the kitchen into the toilet
+  const rightDir = { x: -view.y, y: view.x };                         // right hand of that viewer (x east, y south)
+  const atS1 = rightDir.x * w.ux + rightDir.y * w.uy > 0;
+  const anchorS = (o.foldTo === 'left') === atS1 ? o.s0 + 8 : o.s1 - 8;
+  const towards = anchorS < (o.s0 + o.s1) / 2 ? 1 : -1;               // along u from the anchor jamb
+  const P = (o.s1 - o.s0 - 16) / 3 * MM, Hh = (o.head - 10) * MM;
+  const ax = (w.a[0] + w.ux * anchorS) * MM, az = (w.a[1] + w.uy * anchorS) * MM;
+  const tdir = { x: w.ux * towards, z: w.uy * towards };
+  const sgn = Math.sign(tdir.x * nK.y - tdir.z * nK.x) || 1;          // fold into the toilet (away from the kitchen)
+  const base = -Math.atan2(tdir.z, tdir.x);
+  const g = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+  g[0].position.set(ax, 0.008, az); g[0].rotation.y = base; house.add(g[0]);
+  g[0].add(g[1]); g[1].position.x = P; g[1].add(g[2]); g[2].position.x = P;
+  const o2 = { kind: 'fold', amt: 1, target: 1, groups: g, sgn, base };
+  g.forEach((grp, i) => {
+    const part = (w2, h2, d2, x, y, mat) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, d2), mat);
+      m.position.set(x, y, 0); m.castShadow = m.receiveShadow = mat !== M.frost;
+      m.userData.openable = o2; grp.add(m); raycastTargets.push(m); return m;
+    };
+    const F = 0.035, low = 0.9;
+    part(F, Hh, 0.032, F / 2 + 0.002, Hh / 2, M.leaf);                     // stiles
+    part(F, Hh, 0.032, P - F / 2 - 0.002, Hh / 2, M.leaf);
+    part(P - 0.004, F, 0.032, P / 2, Hh - F / 2, M.leaf);                 // top rail
+    part(P - 0.004, 0.05, 0.032, P / 2, low, M.leaf);                     // mid rail
+    part(P - 2 * F, low - 0.02, 0.022, P / 2, (low - 0.02) / 2, M.leaf);  // solid lower panel
+    part(P - 2 * F, Hh - low - F - 0.03, 0.008, P / 2, (Hh + low) / 2 - 0.01, M.frost); // frosted upper glass
+    if (i === 2) {
+      const hnd = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.05), M.chrome);
+      hnd.position.set(P - 0.05, 1.0, 0); hnd.userData.openable = o2; grp.add(hnd);
+    }
+  });
+  openables.push(o2);
+  applyFold(o2);
+}
+function applyFold(o) {
+  const th = o.amt * 1.48;
+  o.groups[0].rotation.y = o.base + o.sgn * th;
+  o.groups[1].rotation.y = -o.sgn * 2 * th;
+  o.groups[2].rotation.y = o.sgn * 2 * th;
+}
 (function buildLeaves() {
   for (const { w, o } of leafSpecs) {
+    if (o.leaf === 'trifold') { buildTrifold(w, o); continue; }
     let side = 1;
     const r1 = faceRoom(w, (o.s0 + o.s1) / 2, 1), r2 = faceRoom(w, (o.s0 + o.s1) / 2, -1);
     if (r1?.id === 'living' && r2) side = -1;
@@ -693,7 +783,8 @@ function animateOpenables(dt) {
     if (Math.abs(o.target - o.amt) < 1e-4) continue;
     o.amt += (o.target - o.amt) * Math.min(1, dt * 7);
     const e = o.amt;
-    if (o.kind === 'drawer') o.node.position.set(o.base.x + o.nx * o.reach * e, o.base.y, o.base.z + o.nz * o.reach * e);
+    if (o.kind === 'fold') applyFold(o);
+    else if (o.kind === 'drawer') o.node.position.set(o.base.x + o.nx * o.reach * e, o.base.y, o.base.z + o.nz * o.reach * e);
     else o.node.rotation.y = o.rot + o.sign * o.swing * e;
   }
 }
@@ -736,7 +827,8 @@ function setMode(m) {
 function applyFov() {
   const base = mode === 'first' ? 75 : mode === 'plan' ? 45 : 68;
   const portrait = camera.aspect < 1 && mode !== 'plan';
-  camera.fov = portrait ? base + 22 : base;
+  const f = portrait ? base + 22 : base;
+  camera.fov = mode === 'plan' ? f : THREE.MathUtils.clamp(f * zoom, 22, 100);
   camera.updateProjectionMatrix();
 }
 document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));

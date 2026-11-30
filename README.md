@@ -4,8 +4,8 @@ A walk-through 3D model of our flat for planning the renovation with the interio
 It runs in the browser on a laptop or a phone.
 
 **Controls**
-- Laptop: click the view to look around with the mouse (Esc frees the cursor). Walk with WASD or the arrow keys, hurry with Space, press V to switch view, and press F for full screen.
-- Phone: walk with your left thumb anywhere in the lower-left of the screen. Drag elsewhere to look around, and pinch to zoom.
+- Laptop: click the view to look around with the mouse (Esc frees the cursor). Walk with WASD or the arrow keys, hurry with Space, use the mouse wheel to zoom, press V to switch view, and press F for full screen.
+- Phone: walk with your left thumb anywhere in the lower-left of the screen. Drag elsewhere to look around, and pinch with two fingers to zoom.
 - **Open things:** click or tap a cabinet door, drawer or fridge door, or aim at it and press E.
 - **Part codes:** hold **Shift**, or press **Tags** on a phone, to show a code on every part, like `1F` or `2C`. The number is the room (1 Kitchen, 2 Dining, 3 Living, 4 Main bedroom, 5 Bedroom 2, 6 Bedroom 3, 7 Main bath, 9 Balcony). The letter is the part in that room. Use the codes to say exactly what to change. `homeTags()` in the browser console lists them all.
 - **Walk** is first person (you're an invisible ghost). **Plan** is a dollhouse view with an orange marker for you; tap a floor to go there.
@@ -20,7 +20,9 @@ It runs in the browser on a laptop or a phone.
   - Single-door fridge in near-black dark red.
   - Bucket recess under the window, and light switches on wall 1E.
   - Every door and drawer opens.
-- **Toilet** (off the kitchen recess): built from the photos. Grey marble tiles, dark-wood vanity, mirror cabinet, one-piece toilet, bidet spray, shower set, louvre window and pipe ledge.
+- **Toilet** (off the kitchen recess, through a tri-fold door that folds inward to the right): built from the photos.
+  - Grey marble tiles, dark-wood vanity, mirror cabinet, one-piece toilet, bidet spray and shower set.
+  - Soil stack pipe, water heater, towel rack, roll holder, louvre window and pipe ledge.
 - **Dining** (was the study): the table, four chairs, the cube shelf, the painting, the clock, the open hatch to the kitchen and the wall fan.
 - **Rest of the flat:** walls, doors (standing open), windows, skirting and cornice from the floor plan. The rooms are empty for now.
 
