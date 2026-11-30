@@ -494,11 +494,30 @@ def fronts_west(C, M, prefix, xf0, xf1, y_a, y_b, z0, z1, rows=1, hinge_south=Fa
                   hinge=(xf1, yb - gap if hinge_south else ya + gap))
 
 
-def fronts_south(C, M, prefix, xa, xb, y0, y1, z0, z1, kind, hinge="left", gap=2.5):
+def fronts_south(C, M, prefix, xa, xb, y0, y1, z0, z1, kind, hinge="left", gap=2.5, extra=None):
     """A front facing +y (south). hinge: 'left' = west edge, 'right' = east edge."""
     x0, x1 = xa + gap, xb - gap
     hp = (x0, y1) if hinge == "left" else (x1, y1)
-    front(C, M, prefix, x0, x1, y0, y1, z0 + gap, z1 - gap, kind, (0, 1), hinge=hp if kind == "door" else None)
+    front(C, M, prefix, x0, x1, y0, y1, z0 + gap, z1 - gap, kind, (0, 1), hinge=hp if kind == "door" else None,
+          extra=extra)
+
+
+def cutlery_insert(q, M, x0, x1, y0, y1, zb):
+    """White cutlery tray with compartments and utensils, sitting on a drawer bottom at zb."""
+    q.box(x0, x1, y0, y1, zb, zb + 4, M["pot"])
+    n = 5
+    w = (x1 - x0) / n
+    for k in range(n + 1):
+        x = x0 + k * w
+        q.box(x - 3, x + 3, y0, y1, zb, zb + 50, M["pot"])
+    q.box(x0, x1, y0, y0 + 6, zb, zb + 50, M["pot"]); q.box(x0, x1, y1 - 6, y1, zb, zb + 50, M["pot"])
+    for k in range(n):                                   # utensils lying lengthways in each compartment
+        cx = x0 + k * w + w / 2
+        for j in range(3):
+            ux = cx - w / 4 + j * (w / 4)
+            q.box(ux - 9, ux + 9, y0 + 40, y1 - 40 - k * 15, zb + 4, zb + 10, M["steel"])
+            if k % 2 == 0:                               # spoon / ladle bowls
+                q.cyl((ux, y0 + 55), 18, zb + 4, zb + 12, M["steel"], segs=12)
 
 
 def dish_rack(p, M, x0, x1, y0, y1, z, plates=True):
@@ -674,7 +693,7 @@ def build_kitchen(M):
     secs = [(6850, 6163, 1590, 350, "single", 1), (6163, 5475, 1590, 350, "single", 1),
             (5475, 4963, 1800, 350, "hood", 0), (4963, 4444, 1800, 350, "hood", 0),
             (4444, 3431, 1590, 350, "pair", 2),            # between hood and sink: one cabinet, no divider
-            (3431, 2413, 1590, 350, "pair", 1)]            # over the sink, flush with its neighbours
+            (3431, 2413, 1590, 350, "pair", 2)]            # over the sink, flush with its neighbours
     for i, (ya, yb, zb, d, kind, nshelf) in enumerate(secs):
         carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=nshelf)
         if kind == "hood":   # small shelf in the space beside the duct casing
@@ -826,7 +845,8 @@ def build_kitchen(M):
     carcass(j, M, MID, NX1, 3000, 3580, 100, 870, "+y", shelves=1)
     # left column: three drawers; right column: one drawer + a hinged cabinet door above it
     for (z0, z1) in ((100, 357), (357, 613), (613, 870)):
-        fronts_south(C, M, "k_niche", NX0, MID, 3580, 3600, z0, z1, "drawer")
+        ex = (lambda q: cutlery_insert(q, M, NX0 + 45, MID - 45, 3170, 3560, 613 + 2.5 + 32)) if z0 == 613 else None
+        fronts_south(C, M, "k_niche", NX0, MID, 3580, 3600, z0, z1, "drawer", extra=ex)
     QM = (MID + NX1) / 2   # a full-height pair of doors (shelf inside), like the cabinets overhead
     fronts_south(C, M, "k_niche", MID, QM, 3580, 3600, 100, 870, "door", hinge="left")
     fronts_south(C, M, "k_niche", QM, NX1, 3580, 3600, 100, 870, "door", hinge="right")
