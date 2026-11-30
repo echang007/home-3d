@@ -661,12 +661,17 @@ def build_kitchen(M):
     u.box(200, 206, 2640, 3431, 900, 1420, M["splash"])
     # over the hood: a small cabinet each side of the exhaust duct casing (DUCT0..DUCT1)
     DUCT0, DUCT1 = 4820, 5100
-    secs = [(6850, 6163, 1590, 350), (6163, 5475, 1590, 350), (5475, DUCT1, 1800, 350),
-            (DUCT0, 4444, 1800, 350), (4444, 3931, 1590, 350), (3931, 3431, 1590, 350),
-            (3431, 2413, 1420, 380)]
-    for i, (ya, yb, zb, d) in enumerate(secs):
-        carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=1)
-        if i == len(secs) - 1:  # over the sink: a pair of doors opening left and right, shelf inside
+    # (ya, yb, underside z, depth, fronts, shelves); "pair" = two doors opening left and right
+    secs = [(6850, 6163, 1590, 350, "single", 1), (6163, 5475, 1590, 350, "single", 1),
+            (5475, 4963, 1800, 350, "hood", 0), (4963, 4444, 1800, 350, "hood", 0),
+            (4444, 3431, 1590, 350, "pair", 2),            # between hood and sink: one cabinet, no divider
+            (3431, 2413, 1420, 380, "pair", 1)]            # over the sink
+    for i, (ya, yb, zb, d, kind, nshelf) in enumerate(secs):
+        carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=nshelf)
+        if kind == "hood":   # small shelf in the space beside the duct casing
+            sy0, sy1 = (DUCT1, ya - 18) if i == 2 else (yb + 18, DUCT0)
+            u.box(218, 200 + d - 30, sy0, sy1, 2191, 2209, M["interior"])
+        if kind == "pair":
             mid = (ya + yb) / 2
             front(C, M, "k_wall", 200 + d - 18, 200 + d, yb + 2, mid - 2, zb + 2, 2598, "door", (1, 0),
                   hinge=(200 + d, yb + 2))
@@ -677,11 +682,11 @@ def build_kitchen(M):
                   hinge=(200 + d, ya - 2 if i % 2 == 0 else yb + 2))
         if zb < 1700:
             u.box(200 + d - 60, 200 + d - 30, yb + 20, ya - 20, zb - 6, zb, M["led"])
-    # exhaust duct from the hood up to the ceiling, boxed in with a fixed panel in the cabinet finish
-    u.cyl((375, (DUCT0 + DUCT1) / 2), 75, 1800, 2560, M["steel"], segs=20)
-    u.box(200, 532, DUCT0, DUCT1, 2560, 2600, M["gap"])
-    u.box(532, 550, DUCT0 + 2, DUCT1 - 2, 1802, 2598, M["front"], bevel=1.5, uv=0.9)
-    u.box(200, 550, DUCT0, DUCT0 + 18, 1800, 2600, M["front"]); u.box(200, 550, DUCT1 - 18, DUCT1, 1800, 2600, M["front"])
+    # exhaust duct from the hood up to the ceiling, boxed in INSIDE the two cabinets over the hood
+    # (hidden behind their doors; open them to see the casing with a small shelf each side)
+    u.cyl((360, (DUCT0 + DUCT1) / 2), 75, 1800, 2560, M["steel"], segs=20)
+    u.box(218, 500, DUCT0, DUCT0 + 18, 1818, 2582, M["interior"]); u.box(218, 500, DUCT1 - 18, DUCT1, 1818, 2582, M["interior"])
+    u.box(482, 500, DUCT0, DUCT1, 1818, 2582, M["interior"])
     u.box(200, 580, 4510, 5410, 1680, 1800, M["blackglass"], bevel=2)
     u.box(260, 560, 4560, 5360, 1670, 1680, M["steel"])
     u.finish()
@@ -864,12 +869,13 @@ def build_kitchen(M):
     # 3-socket power point on wall 1D (niche back panel), at the right-hand end
     for k in range(3):
         x0 = 3285 + k * 88
-        ap.box(x0, x0 + 86, 3015, 3025, 1000, 1086, M["ceramic"], bevel=2)                  # plate
-        ap.box(x0 + 12, x0 + 50, 3025, 3029, 1018, 1068, M["ceramic"], bevel=1)             # socket face
+        Z0 = 1290   # top of the plates sits just under the floating shelf
+        ap.box(x0, x0 + 86, 3015, 3025, Z0, Z0 + 86, M["ceramic"], bevel=2)                  # plate
+        ap.box(x0 + 12, x0 + 50, 3025, 3029, Z0 + 18, Z0 + 68, M["ceramic"], bevel=1)       # socket face
         for (dx, dz, w2, h2) in ((22, 52, 6, 10), (16, 26, 10, 6), (34, 26, 10, 6)):        # 3 pin slots
-            ap.box(x0 + dx, x0 + dx + w2, 3029, 3030, 1000 + dz, 1000 + dz + h2, M["iron"])
-        ap.box(x0 + 58, x0 + 76, 3025, 3030, 1030, 1056, M["ceramic"], bevel=1)             # rocker switch
-        ap.box(x0 + 64, x0 + 70, 3030, 3031, 1050, 1054, M["red"])                          # on indicator
+            ap.box(x0 + dx, x0 + dx + w2, 3029, 3030, Z0 + dz, Z0 + dz + h2, M["iron"])
+        ap.box(x0 + 58, x0 + 76, 3025, 3030, Z0 + 30, Z0 + 56, M["ceramic"], bevel=1)       # rocker switch
+        ap.box(x0 + 64, x0 + 70, 3030, 3031, Z0 + 50, Z0 + 54, M["red"])                    # on indicator
     ap.finish()
 
     # light switches on the east wall (1E), shoulder height, just inside the doorway
