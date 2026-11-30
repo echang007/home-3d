@@ -657,8 +657,9 @@ def build_kitchen(M):
 
     # ---- west wall: backsplash, wall cabinets, hood
     u = Piece("deco_kitchen_uppers", C)
-    u.box(200, 206, 3431, 6850, 900, 1590, M["splash"])
-    u.box(200, 206, 2640, 3431, 900, 1590, M["splash"])
+    u.box(200, 206, 2640, 6850, 900, 1530, M["splash"])
+    # slim cover strip above the glass, hiding the wiring for the strip lights and sockets
+    u.box(200, 214, 2640, 6850, 1530, 1590, M["front"], bevel=1.5, uv=0.9)
     # over the hood: a small cabinet each side of the exhaust duct casing (DUCT0..DUCT1)
     DUCT0, DUCT1 = 4820, 5100
     # (ya, yb, underside z, depth, fronts, shelves); "pair" = two doors opening left and right
