@@ -563,10 +563,10 @@ def build_kitchen(M):
     _count.clear()
     # ---- west wall run: x 200..800, y 2510..6850 (washer at the north end)
     p = Piece("obs_kitchen_run", C)
-    Y0, Y1 = 2510, 6850
+    Y0, Y1 = 2592, 6850
     p.box(200, 750, Y0, Y1, 0, 100, M["plinth"])
     p.box(200, 800, Y0, Y0 + 18, 100, 870, M["front"])  # end panel by the washer
-    mods = [6850, 6230, 5730, 5510, 5010, 4520, 3530, 3060, 2528]
+    mods = [6850, 6230, 5730, 5510, 5010, 4520, 3530, 3060, 2610]
     rows = [1, 3, 1, 1, 1, 2, 1, 1]
     for i, r in enumerate(rows):
         ya, yb = sorted((mods[i], mods[i + 1]))
@@ -638,7 +638,7 @@ def build_kitchen(M):
     # ---- west wall: backsplash, wall cabinets, hood
     u = Piece("deco_kitchen_uppers", C)
     u.box(200, 206, 3431, 6850, 900, 1590, M["splash"])
-    u.box(200, 206, 2560, 3431, 900, 1420, M["splash"])
+    u.box(200, 206, 2640, 3431, 900, 1420, M["splash"])
     secs = [(6850, 6163, 1590, 350), (6163, 5475, 1590, 350), (5475, 4963, 1800, 350),
             (4963, 4444, 1800, 350), (4444, 3931, 1590, 350), (3931, 3431, 1590, 350),
             (3431, 2413, 1420, 380)]
@@ -693,27 +693,27 @@ def build_kitchen(M):
             z -= rng.uniform(70, 110)
     pl.finish()
 
-    # ---- broom + dustpan in the low wall recess right of the washer, leaning out of it
+    # ---- broom + dustpan standing upright in the gap between the washer and the window wall
     br = Piece("deco_broom", C, local=True)
     br.box(-130, 130, -27, 27, 20, 95, M["blue"], bevel=8)                      # broom head
     br.box(-122, 122, -22, 22, 0, 22, M["iron"])                                # bristles
     br.cyl((0, 0), 12, 95, 1250, M["steel"], segs=10)                           # handle
     br.cyl((0, 0), 15, 1250, 1280, M["red"], segs=10)
-    br.finish(loc=(1000, 1480, 80), tilt=38)
+    br.finish(loc=(620, 1915, 0))
     dp = Piece("deco_dustpan", C, local=True)
     dp.box(-130, 130, 0, 110, 0, 40, M["red"], bevel=6)
     dp.box(-130, 130, 0, 15, 40, 140, M["red"], bevel=4)
     dp.cyl((0, 8), 11, 140, 880, M["steel"], segs=10)
-    dp.finish(loc=(1280, 1420, 80), tilt=30)
+    dp.finish(loc=(345, 1862, 0))
 
     # ---- washer, north end of the run
     w = Piece("obs_washer", C)
-    w.box(220, 800, 1900, 2500, 0, 850, M["washer"], bevel=12)
-    w.box(800, 802, 1915, 2485, 770, 835, M["gap"])
-    w.box(802, 804, 2240, 2330, 785, 820, M["display"])
-    w.cyl((2200, 430), 205, 800, 812, M["steel"], axis="x", segs=40)
-    w.cyl((2200, 430), 170, 812, 822, M["washerdoor"], axis="x", segs=40)
-    w.cyl((2380, 800), 22, 804, 815, M["steel"], axis="x")
+    w.box(220, 800, 1980, 2580, 0, 850, M["washer"], bevel=12)
+    w.box(800, 802, 1995, 2565, 770, 835, M["gap"])
+    w.box(802, 804, 2320, 2410, 785, 820, M["display"])
+    w.cyl((2280, 430), 205, 800, 812, M["steel"], axis="x", segs=40)
+    w.cyl((2280, 430), 170, 812, 822, M["washerdoor"], axis="x", segs=40)
+    w.cyl((2460, 800), 22, 804, 815, M["steel"], axis="x")
     w.finish()
 
     # ---- fridge against the south wall, facing north: single full-height door, dark red

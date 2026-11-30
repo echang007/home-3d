@@ -307,15 +307,18 @@ function openingDetail(w, o) {
   }
   if (o.kind === 'window' || o.kind === 'hatch') {
     const fl = o.kind === 'hatch' ? geo.silver : geo.alu;
-    const mid = (s0 + s1) / 2;
     boxAlong(fl, w, s0, s0 + F, sill, head, -30, 30);
     boxAlong(fl, w, s1 - F, s1, sill, head, -30, 30);
     boxAlong(fl, w, s0, s1, head - F, head, -30, 30);
     boxAlong(fl, w, s0, s1, sill, sill + F, -30, 30);
-    boxAlong(fl, w, mid - 20, mid + 20, sill, head, -30, 30);
+    const n = o.panels || 2, pw = (s1 - s0) / n;
     const gl = o.kind === 'hatch' ? geo.glassTeal : geo.glass;
-    boxAlong(gl, w, s0 + F, mid, sill + F, head - F, -16, -10);
-    boxAlong(gl, w, mid, s1 - F, sill + F, head - F, 10, 16);
+    for (let k = 0; k < n; k++) {
+      const a0 = s0 + k * pw, a1 = a0 + pw;
+      if (k > 0) boxAlong(fl, w, a0 - 20, a0 + 20, sill, head, -30, 30);   // meeting stiles
+      const d = k % 2 ? 10 : -16;                                           // sliding panes on two tracks
+      boxAlong(gl, w, Math.max(a0, s0 + F), Math.min(a1, s1 - F), sill + F, head - F, d, d + 6);
+    }
     boxAlong(geo.trim, w, s0 - 40, s1 + 40, sill - 20, sill, -t / 2 - 40, t / 2 + 40);
     if (o.trim) {
       const tl = o.trim === 'wood' ? geo.wood : geo.trimGrey;
