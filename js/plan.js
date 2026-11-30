@@ -86,7 +86,7 @@ export const START = { x: 3080, y: 7350, facing: 0 };   // in the dining room, a
 
 // ---------- finishes
 export const FLOOR_OPTIONS = {
-  stoneR11:   { name: 'Warm grey stone, matt', note: 'Porcelain · R11 anti-slip · 600 × 600', base: '#8b857c', grout: '#6c675f', size: [0.6, 0.6], rough: 0.88, speck: 0.12, cloud: 0.06 },
+  stoneR11:   { name: 'Light warm grey stone, matt', note: 'Porcelain · R11 anti-slip · 600 × 600', base: '#b1aba2', grout: '#948e85', size: [0.6, 0.6], rough: 0.85, speck: 0.08, cloud: 0.05 },
   charcoalR10:{ name: 'Charcoal concrete, matt', note: 'Porcelain · R10 anti-slip · 600 × 600', base: '#5c5a57', grout: '#464441', size: [0.6, 0.6], rough: 0.86, speck: 0.05, cloud: 0.1 },
   terrazzoR10:{ name: 'Greige terrazzo, honed', note: 'Porcelain · R10 anti-slip · 600 × 600', base: '#a29a8f', grout: '#878075', size: [0.6, 0.6], rough: 0.72, chips: true },
   slateR11:   { name: 'Dark slate, textured', note: 'Porcelain · R11 anti-slip · 300 × 600', base: '#45494c', grout: '#2e3134', size: [0.6, 0.3], rough: 0.92, speck: 0.08, cloud: 0.12 },
