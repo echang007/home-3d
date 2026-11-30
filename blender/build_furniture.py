@@ -659,8 +659,10 @@ def build_kitchen(M):
     u = Piece("deco_kitchen_uppers", C)
     u.box(200, 206, 3431, 6850, 900, 1590, M["splash"])
     u.box(200, 206, 2640, 3431, 900, 1420, M["splash"])
-    secs = [(6850, 6163, 1590, 350), (6163, 5475, 1590, 350), (5475, 4963, 1800, 350),
-            (4963, 4444, 1800, 350), (4444, 3931, 1590, 350), (3931, 3431, 1590, 350),
+    # over the hood: a small cabinet each side of the exhaust duct casing (DUCT0..DUCT1)
+    DUCT0, DUCT1 = 4820, 5100
+    secs = [(6850, 6163, 1590, 350), (6163, 5475, 1590, 350), (5475, DUCT1, 1800, 350),
+            (DUCT0, 4444, 1800, 350), (4444, 3931, 1590, 350), (3931, 3431, 1590, 350),
             (3431, 2413, 1420, 380)]
     for i, (ya, yb, zb, d) in enumerate(secs):
         carcass(u, M, 200, 200 + d - 18, yb, ya, zb, 2600, "+x", shelves=1)
@@ -675,6 +677,11 @@ def build_kitchen(M):
                   hinge=(200 + d, ya - 2 if i % 2 == 0 else yb + 2))
         if zb < 1700:
             u.box(200 + d - 60, 200 + d - 30, yb + 20, ya - 20, zb - 6, zb, M["led"])
+    # exhaust duct from the hood up to the ceiling, boxed in with a fixed panel in the cabinet finish
+    u.cyl((375, (DUCT0 + DUCT1) / 2), 75, 1800, 2560, M["steel"], segs=20)
+    u.box(200, 532, DUCT0, DUCT1, 2560, 2600, M["gap"])
+    u.box(532, 550, DUCT0 + 2, DUCT1 - 2, 1802, 2598, M["front"], bevel=1.5, uv=0.9)
+    u.box(200, 550, DUCT0, DUCT0 + 18, 1800, 2600, M["front"]); u.box(200, 550, DUCT1 - 18, DUCT1, 1800, 2600, M["front"])
     u.box(200, 580, 4510, 5410, 1680, 1800, M["blackglass"], bevel=2)
     u.box(260, 560, 4560, 5360, 1670, 1680, M["steel"])
     u.finish()
