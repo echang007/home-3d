@@ -13,19 +13,34 @@ It runs in the browser on a laptop or a phone.
 - **Go to** jumps to a room. **Finishes** swaps the kitchen floor, the dining and living floor, and the kitchen cabinet colour.
 
 ## What's modelled
-- **Kitchen** (25 mm above the dining room, with a sloped threshold):
-  - West wall run: 3-burner gas hob, sink with plumbing in the cabinet below, and a two-level sauce pull-out.
-  - Over the sink, a drying-rack cabinet with an open bottom. Two open shelves sit above the washer.
-  - Worktops: sintered stone. Backsplash: crystal tempered glass.
-  - Bathroom wall: an open dark-grey niche running the full width, with drawers and a cupboard below and cabinets above.
-  - LED strips under the cabinets light the worktops.
-  - Single-door fridge in near-black dark red.
-  - Bucket recess under the window, and light switches on wall 1E.
-  - Every door and drawer opens.
+- **Kitchen** (25 mm above the dining room, with a small robot-vacuum ramp at the doorway):
+  - **West wall run:**
+    - 3-burner gas hob under a slim hood. The duct is boxed in inside the cabinets above.
+    - Black undermount sink with a wide under-sink cupboard and its plumbing.
+    - Sauce pull-out, chopping board and knife block.
+    - Sintered-stone worktop, and a crystal tempered-glass backsplash with a wiring cover strip above it.
+    - Wall cabinets, including a merged cabinet with two shelves and a flush cabinet over the sink.
+    - LED strips under the cabinets: Warm, Natural or Cool.
+  - **Bathroom wall:** open niche lined in grey laminate, with a floating shelf, a 3-socket power point and LED lighting. Steamer, air fryer, flask, kettle and water jug on the counter. Drawers and a cupboard below, cabinets above.
+  - **Window end:**
+    - Three-panel window.
+    - Washer, with a broom and dustpan in the gap beside it.
+    - Two shelves above the washer holding detergent and a Monstera adansonii.
+    - Wall recess with two white laundry baskets.
+    - Clothes-pole holders outside.
+  - **Fridge and floor:** glossy black top-freezer fridge with a magnetic towel rack, Roborock Qrevo S dock, and light switches on wall 1E.
+  - **Ceiling:** rectangular LED panels.
+  - **Finishes:**
+    - Every door and drawer opens.
+    - Cupboard interiors and inner door faces are the grey textured laminate from the sample photo.
 - **Toilet** (off the kitchen recess, through a tri-fold door that folds inward to the right): built from the photos.
   - Grey marble tiles, dark-wood vanity, mirror cabinet, one-piece toilet, bidet spray and shower set.
   - Soil stack pipe, water heater, towel rack, roll holder, louvre window and pipe ledge.
-- **Dining** (was the study): the table, four chairs, the cube shelf, the painting, the clock, the open hatch to the kitchen and the wall fan.
+- **Dining** (was the study):
+  - Table, four chairs, cube shelf, painting and clock.
+  - Wall fan in the corner and a rectangular LED panel.
+  - An open hatch to the kitchen and a big picture window onto the balcony.
+  - A 3-panel telescopic glass slider to the living room, stacking on the dining side.
 - **Rest of the flat:** walls, doors (standing open), windows, skirting and cornice from the floor plan. The rooms are empty for now.
 
 ## Measurements
