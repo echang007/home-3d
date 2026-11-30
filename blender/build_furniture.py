@@ -481,14 +481,15 @@ def front(C, M, prefix, x0, x1, y0, y1, z0, z1, kind, n, hinge=None, mat="front"
     return ob
 
 
-def fronts_west(C, M, prefix, xf0, xf1, y_a, y_b, z0, z1, rows=1, hinge_south=False, gap=2.5):
-    """Fronts on a run against the west wall, facing +x (east)."""
+def fronts_west(C, M, prefix, xf0, xf1, y_a, y_b, z0, z1, rows=1, hinge_south=False, gap=2.5, extra_top=None):
+    """Fronts on a run against the west wall, facing +x (east). extra_top(q, ya, yb, za) fills the top drawer."""
     ya, yb = sorted((y_a, y_b))
     h = (z1 - z0) / rows
     for r in range(rows):
         za, zb = z0 + r * h + gap, z0 + (r + 1) * h - gap
         if rows > 1:
-            front(C, M, prefix, xf0, xf1, ya + gap, yb - gap, za, zb, "drawer", (1, 0))
+            ex = (lambda q, a=ya, b=yb, z=za: extra_top(q, a, b, z)) if (extra_top and r == rows - 1) else None
+            front(C, M, prefix, xf0, xf1, ya + gap, yb - gap, za, zb, "drawer", (1, 0), extra=ex)
         else:
             front(C, M, prefix, xf0, xf1, ya + gap, yb - gap, za, zb, "door", (1, 0),
                   hinge=(xf1, yb - gap if hinge_south else ya + gap))
@@ -578,6 +579,18 @@ def sauce_pullout(C, M, xf0, xf1, ya, yb, z0, z1):
     front(C, M, "k_sauce", xf0, xf1, Y0, Y1, z0 + g, z1 - g, "drawer", (1, 0), extra=baskets, tray=None)
 
 
+def plates_and_bowls(q, ya, yb, za):
+    """Stacks of white plates and bowls standing in a deep drawer (drawer bottom at za + 32)."""
+    M = _M
+    zb = za + 32
+    for (cx, cy, r, n) in ((560, ya + 190, 135, 8), (560, ya + 480, 110, 7)):          # dinner + side plates
+        for k in range(n):
+            q.cyl((cx, cy), r, zb + k * 14, zb + k * 14 + 10, M["pot"], r2=r - 18, segs=28)
+    for (cx, cy) in ((470, yb - 180), (650, yb - 180), (560, yb - 330)):                  # bowl stacks
+        for k in range(4):
+            q.cyl((cx, cy), 72, zb + k * 22, zb + k * 22 + 55, M["pot"], r2=48, segs=24)
+
+
 def ceiling_light(col, M, name, x, y, w=None, d=None):
     """Round flush light, or a big rectangular LED panel when w x d (mm) are given."""
     p = Piece(name, col)
@@ -611,7 +624,8 @@ def build_kitchen(M):
             front(C, M, "k_base", 782, 800, ya + 2.5, mid - 1.5, 102.5, 867.5, "door", (1, 0), hinge=(800, ya + 2.5))
             front(C, M, "k_base", 782, 800, mid + 1.5, yb - 2.5, 102.5, 867.5, "door", (1, 0), hinge=(800, yb - 2.5))
         else:
-            fronts_west(C, M, "k_base", 782, 800, ya, yb, 100, 870, rows=r, hinge_south=(i % 2 == 0))
+            fronts_west(C, M, "k_base", 782, 800, ya, yb, 100, 870, rows=r, hinge_south=(i % 2 == 0),
+                        extra_top=plates_and_bowls if i == 5 else None)
     # countertop with the sink opening (sink y 2770..3570, x 300..750)
     S0, S1 = 2770, 3570
     for (ya, yb) in ((Y0, S0), (S1, Y1)):
@@ -638,6 +652,11 @@ def build_kitchen(M):
         p.box(258, 282, yv - 16, yv + 16, 432, 468, M["chrome"], bevel=3)
         p.box(262, 278, yv - 7, yv + 7, 468, 500, M["chrome"])
         p.cyl((270, yv), 10, 500, 868, M["steel"], segs=10)
+    # hand soap pump bottle beside the tap
+    p.cyl((255, 3300), 34, 900, 1050, M["clear"], segs=20)
+    p.cyl((255, 3300), 30, 905, 1020, M["flower"], segs=20)
+    p.cyl((255, 3300), 14, 1050, 1080, M["pot"], segs=14)
+    p.box(255, 300, 3294, 3306, 1068, 1078, M["pot"])
     # tall gooseneck tap
     p.cyl((250, 3420), 28, 900, 930, M["steel"])
     p.cyl((250, 3420), 16, 930, 1310, M["steel"])
@@ -1195,7 +1214,9 @@ def export(colname):
 
 
 def run(which=("kitchen", "dining", "bath"), do_export=True):
+    global _M
     M = build_materials()
+    _M = M
     if "kitchen" in which:
         build_kitchen(M)
     if "dining" in which:
