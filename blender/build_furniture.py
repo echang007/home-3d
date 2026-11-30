@@ -684,7 +684,7 @@ def build_kitchen(M):
         lz = rng.uniform(2010, 2130)
         pl.cyl((lx, ly), rng.uniform(40, 60), lz, lz + 6, M["leaf"], segs=9, smooth=False)
         pl.cyl((lx, ly), 3, 1980, lz, M["leaf"], segs=5, smooth=False)
-    for (vy, drop) in ((1990, 420), (2120, 560), (2260, 360), (2360, 480)):     # vines trailing over the edge
+    for (vy, drop) in ((2180, 380),):                                             # one vine trailing over the edge
         pl.cyl((540, vy), 4, 1850 - drop, 1990, M["leaf"], segs=5, smooth=False)
         z = 1960
         while z > 1850 - drop:
@@ -747,13 +747,14 @@ def build_kitchen(M):
 
     # magnetic towel rack on the fridge's right side (west side panel, as seen from the front)
     tw = Piece("deco_fridge_towel_rack", C)
+    Z = 1580   # bar at eye level
     for y in (6360, 6740):
-        tw.box(FX0 - 8, FX0, y - 25, y + 25, 1035, 1085, M["iron"], bevel=2)       # magnet pads
-        tw.box(FX0 - 45, FX0 - 8, y - 6, y + 6, 1050, 1065, M["steel"])            # arms
-    tw.cyl((FX0 - 45, 1058), 9, 6355, 6745, M["steel"], axis="y", segs=14)       # bar
-    tw.box(FX0 - 58, FX0 - 50, 6430, 6670, 760, 1066, M["towel"])                 # towel hanging over it
-    tw.box(FX0 - 40, FX0 - 32, 6430, 6670, 860, 1066, M["towel"])
-    tw.box(FX0 - 58, FX0 - 32, 6430, 6670, 1066, 1072, M["towel"])
+        tw.box(FX0 - 8, FX0, y - 25, y + 25, Z - 23, Z + 27, M["iron"], bevel=2)   # magnet pads
+        tw.box(FX0 - 45, FX0 - 8, y - 6, y + 6, Z - 8, Z + 7, M["steel"])          # arms
+    tw.cyl((FX0 - 45, Z), 9, 6355, 6745, M["steel"], axis="y", segs=14)          # bar
+    tw.box(FX0 - 58, FX0 - 50, 6430, 6670, Z - 300, Z + 8, M["towel"])           # towel hanging over it
+    tw.box(FX0 - 40, FX0 - 32, 6430, 6670, Z - 200, Z + 8, M["towel"])
+    tw.box(FX0 - 58, FX0 - 32, 6430, 6670, Z + 8, Z + 14, M["towel"])
     tw.finish()
 
     # pedal bin on the floor beside the fridge, against the south wall
