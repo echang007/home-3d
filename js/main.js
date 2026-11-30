@@ -406,21 +406,16 @@ const rampMesh = (() => {
   return m;
 })();
 const alcoveFloors = [];
-const PLINTH = 0.08;
-const whiteTile = (() => {
-  const t = floorTexture({ base: '#f1f0ec', grout: '#cbc7c0', cloud: 0.03 }); t.repeat.set(1 / 0.2, 1 / 0.2);
-  const n = groutNormal(); n.repeat.copy(t.repeat);
-  return new THREE.MeshStandardMaterial({ map: t, normalMap: n, roughness: 0.25 });
-})();
+const PLINTH = 0;   // the recess floor is flush with the kitchen floor
 for (const A of alcoveSpecs) {
   const { w, a0, a1, sd, back } = A;
   const pt = (s, d) => [(w.a[0] + w.ux * s + w.nx * d * sd) * MM, (w.a[1] + w.uy * s + w.ny * d * sd) * MM];
   const c = [pt(a0, -w.t / 2), pt(a1, -w.t / 2), pt(a1, back), pt(a0, back)];
-  // raised white-tiled plinth the buckets stand on
+  // recess floor, flush with the kitchen floor and in the same tiles
   const shape = new THREE.Shape(c.map(([x, z]) => new THREE.Vector2(x, -z)));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: PLINTH, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, whiteTile); m.position.y = RISE; m.castShadow = m.receiveShadow = true;
-  house.add(m);
+  const g = new THREE.ShapeGeometry(shape); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, KITCHEN.mesh.material); m.position.y = RISE + 0.001; m.receiveShadow = true;
+  house.add(m); alcoveFloors.push(m);
   const bucket = (s, col, r) => {
     const [x, z] = pt(s, (back - w.t / 2) / 2 + w.t / 2 - 40);
     const b = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, 0.3, 28, 1, true),
