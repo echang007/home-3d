@@ -1030,6 +1030,46 @@ def build_kitchen(M):
         sw.box(3562, 3568, y, y + 32, 1318, 1368, M["ceramic"], bevel=1)
     sw.finish()
 
+    # ================================================================ V2: hot & cold water dispenser
+    # Named x_* so they sort after every V1 part: existing part codes stay the same, the new parts get new codes.
+    # Countertop instant hot / cold dispenser on the worktop just north of the steamer, facing the room (+x).
+    wd = Piece("x_water_dispenser", C)
+    DX0, DX1, DY0, DY1, DZ0, DZ1 = 245, 645, 6080, 6360, 900, 1380
+    wd.rbox(DX0, DX1, DY0, DY1, DZ0, DZ1, M["pot"], 30, segs=5)                        # white body
+    wd.rbox(DX0 + 2, DX1 - 2, DY0 + 2, DY1 - 2, DZ1, DZ1 + 6, M["steel"], 28, segs=5)  # brushed top cap
+    wd.box(DX1 - 1, DX1 + 1, DY0 + 45, DY1 - 45, 950, 1190, M["blackglass"])         # dark dispensing bay
+    wd.box(DX1 - 70, DX1 + 1, DY0 + 45, DY1 - 45, 1180, 1192, M["iron"])             # bay ceiling
+    wd.box(DX1, DX1 + 60, (DY0 + DY1) / 2 - 13, (DY0 + DY1) / 2 + 13, 1158, 1182, M["steel"], bevel=4)   # spout over the tray
+    wd.box(DX1 - 110, DX1 + 85, DY0 + 45, DY1 - 45, 900, 925, M["steel"], bevel=3)   # drip tray in front of the unit
+    for k in range(6):                                                                 # tray grille
+        y = DY0 + 70 + k * 28
+        wd.box(DX1 - 100, DX1 + 78, y, y + 6, 925, 927, M["iron"])
+    wd.cyl((DX1 + 42, (DY0 + DY1) / 2), 34, 927, 1045, M["clear"], r2=31, segs=20)   # a glass under the spout
+    wd.box(DX1, DX1 + 3, DY0 + 45, DY1 - 45, 1225, 1335, M["blackglass"], bevel=1)   # touch panel
+    wd.box(DX1 + 3, DX1 + 4, (DY0 + DY1) / 2 - 30, (DY0 + DY1) / 2 + 30, 1290, 1318, M["display"])   # temperature display
+    for (yb, col) in ((DY0 + 80, "red"), ((DY0 + DY1) / 2, "pot"), (DY1 - 80, "blue")):                 # hot / ambient / cold
+        wd.cyl((yb, 1252), 16, DX1 + 3, DX1 + 7, M[col], axis="x", segs=20)
+    # power: plugged into the free middle socket above the steamer; cord drops behind the steamer to the unit
+    SY, SZ = 6580 + 88, 1420
+    wd.box(216, 246, SY + 6, SY + 46, SZ + 14, SZ + 72, M["pot"], bevel=5)
+    wd.cyl((231, SY + 26), 4, 905, SZ + 14, M["pot"], segs=8)
+    wd.cyl((231, 905), 4, DY1 - 30, SY + 26, M["pot"], axis="y", segs=8)
+    wd.finish()
+
+    # water line (hidden): tee + angle valve off the cold supply under the sink, PE tube along the back of the base
+    # cabinets behind the drawers, up through a grommet in the worktop behind the dispenser.
+    wp = Piece("x_water_pipe", C)
+    VY = 3250
+    wp.cyl((VY, 450), 10, 218, 268, M["chrome"], axis="x")                     # stub out of the wall
+    wp.box(258, 282, VY - 16, VY + 16, 432, 468, M["chrome"], bevel=3)         # angle valve
+    wp.box(262, 278, VY - 7, VY + 7, 468, 490, M["chrome"])                    # handle
+    wp.cyl((270, VY), 5, 140, 432, M["pvcwhite"], segs=10)                     # down to the cabinet floor
+    wp.cyl((VY, 140), 5, 235, 270, M["pvcwhite"], axis="x", segs=10)
+    wp.cyl((235, 140), 5, VY, 6300, M["pvcwhite"], axis="y", segs=10)          # along the back, through the cabinet sides
+    wp.cyl((235, 6300), 5, 140, 960, M["pvcwhite"], segs=10)                   # up through the worktop behind the unit
+    wp.cyl((6300, 960), 5, 235, DX0 + 10, M["pvcwhite"], axis="x", segs=10)    # into the back of the dispenser
+    wp.finish()
+
     ceiling_light(C, M, "ceil_light_k1", 1500, 3500, w=600, d=600)     # square panel nearer the window
     ceiling_light(C, M, "ceil_light_k2", 1800, 5500, w=1200, d=600)    # long panel turned across the kitchen
 

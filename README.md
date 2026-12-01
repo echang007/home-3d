@@ -24,6 +24,7 @@ It runs in the browser on a laptop or a phone.
   - plinth
   - kitchen wall paint
   - the kitchen-to-dining hatch: glass (clear / fluted / frosted), a laminate or aluminium frame, and a ledge in the worktop stone
+- V2 also adds a hot & cold water dispenser beside the steamer. Its water line is hidden: it tees off the cold supply under the sink, runs behind the drawers and comes up through the worktop behind the unit. Its parts are named `x_*` so they get new codes (1BJ, 1BK) and every V1 code stays the same.
 - V2's finishes and strip-light choice are saved separately from V1's.
 
 ## What's modelled

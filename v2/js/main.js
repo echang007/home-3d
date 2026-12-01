@@ -1323,6 +1323,7 @@ const FRIENDLY = [
   [/^deco_bath_tiles/, 'Wall tiles, ledge & rack'],
   [/^obs_robot_dock/, 'Robot vacuum dock (Roborock Qrevo S)'], [/^deco_detergent/, 'Detergent'], [/^deco_monstera/, 'Monstera adansonii'], [/^deco_broom/, 'Broom'], [/^deco_washer_socket/, 'Washer twin socket (washer plugged in)'], [/^deco_fridge_socket/, 'Socket behind the fridge (fridge + robot dock)'], [/^deco_hob_sockets/, 'Power points by the hob'], [/^deco_sink_rack/, 'Roll-up sink drying rack'], [/^deco_dustpan/, 'Dustpan'], [/^deco_appliances/, 'Air fryer, flask, kettle, jug & sockets'], [/^deco_steamer/, 'Steamer'], [/^deco_fridge_towel_rack/, 'Magnetic towel rack'], [/^deco_soil_stack/, 'Soil stack & pipes'],
   [/^deco_water_heater/, 'Water heater'], [/^deco_towel_rack/, 'Towel rack'], [/^deco_roll_holder/, 'Toilet roll holder'], [/^obs_table/, 'Dining table'], [/^obs_chair/, 'Chair'], [/^obs_shelf/, 'Cube shelf'],
+  [/^x_water_dispenser/, 'Hot & cold water dispenser'], [/^x_water_pipe/, 'Water line to the dispenser (hidden in the cabinets)'],
   [/^deco_painting/, 'Painting'], [/^deco_clock/, 'Wall clock'], [/^deco_fan/, 'Wall fan'], [/^deco_vase/, 'Vase & flowers'],
 ];
 const OPENING_NAME = { window: 'Window', hatch: 'Hatch', pass: 'Open hatch', louvre: 'Louvre window', door: 'Doorway', opening: 'Opening', glassfixed: 'Glass panel' };
