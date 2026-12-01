@@ -939,11 +939,15 @@ def build_kitchen(M):
     # four columns lined up with the four upper doors: a pull-out drawer on top, a hinged cupboard below
     W4 = (NX1 - NX0) / 4
     DZ = 670   # drawer / cupboard split
+    # cupboards below: two wide open bays (no dividers), one long shelf each; the centre panel carries the
+    # hinges of the two middle doors, so each bay is closed by a pair of doors meeting in the middle
+    carcass(j, M, NX0, NX1, 3000, 3580, 100, DZ, "+y", shelves=0)
+    j.box(MID - 9, MID + 9, 3018, 3580, 118, DZ - 18, M["interior"], uv=0.5)
+    for (sa, sb) in ((NX0 + 18, MID - 9), (MID + 9, NX1 - 18)):
+        j.box(sa, sb, 3018, 3550, 376, 394, M["interior"], uv=0.5)
     for k in range(4):
         xa, xb = NX0 + k * W4, NX0 + (k + 1) * W4
-        carcass(j, M, xa, xb, 3000, 3580, 100, 870, "+y", shelves=0)
-        j.box(xa + 18, xb - 18, 3018, 3580, DZ - 9, DZ + 9, M["interior"], uv=0.5)        # divider under the drawer
-        j.box(xa + 18, xb - 18, 3018, 3550, 376, 394, M["interior"], uv=0.5)             # shelf in the cupboard
+        carcass(j, M, xa, xb, 3000, 3580, DZ, 870, "+y", shelves=0, bottom=False)      # drawer boxes on top
         ex = (lambda q, a=xa, b=xb: cutlery_insert(q, M, a + 45, b - 45, 3170, 3560, DZ + 2.5 + 32)) if k == 0 else None
         fronts_south(C, M, "k_niche", xa, xb, 3580, 3600, DZ, 870, "drawer", extra=ex)
         fronts_south(C, M, "k_niche_low", xa, xb, 3580, 3600, 100, DZ, "door", hinge="left" if k % 2 == 0 else "right")
