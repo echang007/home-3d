@@ -729,6 +729,9 @@ function applyMaterialSlots() {
 // V2 hatch between kitchen and dining: glass, frame lining and a stone ledge, built from the 'pass' opening.
 // Lives in its own group outside the furniture, so part codes stay the same as V1.
 const hatchGroup = new THREE.Group(); scene.add(hatchGroup);
+// the sliding pane is one openable that survives rebuilds (click the glass to slide it)
+const hatchSlide = { kind: 'hatch', amt: 0, target: 0, panes: [], travel: 0,
+  apply() { for (const g of this.panes) g.position.x = this.travel * this.amt; } };
 const hatchMats = {
   white: new THREE.MeshStandardMaterial({ color: '#eeeeeb', roughness: 0.5 }),
   grey: new THREE.MeshStandardMaterial({ color: '#b4b7b9', roughness: 0.5 }),
@@ -740,17 +743,18 @@ const hatchMats = {
   stoneFallback: new THREE.MeshStandardMaterial({ color: '#e6e3de', roughness: 0.32 }),
 };
 function buildHatch() {
-  for (const c of [...hatchGroup.children]) { hatchGroup.remove(c); c.geometry.dispose(); }
+  for (const c of [...hatchGroup.children]) { hatchGroup.remove(c); c.traverse((m) => m.geometry?.dispose()); }
+  for (let i = raycastTargets.length - 1; i >= 0; i--) if (raycastTargets[i].userData.hatchPart) raycastTargets.splice(i, 1);
   const w = WALLS.find((q) => (q.openings || []).some((o) => o.kind === 'pass'));
   const o = w?.openings.find((q) => q.kind === 'pass');
   if (!o || w.a[1] !== w.b[1]) return;                       // horizontal wall only (kitchen | dining)
   const glass = finishes.hatch_glass, frame = finishes.hatch_frame, ledge = finishes.hatch_ledge === 'stone';
   const X0 = Math.min(o.from, o.to), X1 = Math.max(o.from, o.to), Z0 = o.sill, Z1 = o.head;
   const YK = w.a[1] - w.t / 2, YD = w.a[1] + w.t / 2;      // kitchen face (north), dining face (south)
-  const box = (x0, x1, y0, y1, z0, z1, mat, shadow = true) => {
+  const box = (x0, x1, y0, y1, z0, z1, mat, shadow = true, parent = hatchGroup) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * MM, (z1 - z0) * MM, (y1 - y0) * MM), mat);
     m.position.set((x0 + x1) / 2 * MM, (z0 + z1) / 2 * MM, (y0 + y1) / 2 * MM);
-    m.castShadow = m.receiveShadow = shadow; hatchGroup.add(m); return m;
+    m.castShadow = m.receiveShadow = shadow; parent.add(m); return m;
   };
   // ledge: a worktop-stone slab through the opening, 180 mm proud on the dining side (covers the V1 plaster sill)
   let bottom = Z0;
@@ -778,25 +782,57 @@ function buildHatch() {
     }
     if (!ledge) { box(X0, X1, YK, YD, Z0, Z0 + f, m); bottom = Z0 + f; }
   }
-  // glass, fixed in a slim aluminium channel at the middle of the wall
-  if (glass !== 'open') {
-    const gx0 = X0 + f, gx1 = X1 - f, gz0 = bottom, gz1 = Z1 - f, yc = w.a[1], c = 12;
-    box(gx0, gx1, yc - 10, yc + 10, gz0, gz0 + c, hatchMats.alu); box(gx0, gx1, yc - 10, yc + 10, gz1 - c, gz1, hatchMats.alu);
-    box(gx0, gx0 + c, yc - 10, yc + 10, gz0, gz1, hatchMats.alu); box(gx1 - c, gx1, yc - 10, yc + 10, gz0, gz1, hatchMats.alu);
-    const pane = (mat) => box(gx0 + c, gx1 - c, yc - 3, yc + 3, gz0 + c, gz1 - c, mat, false);
-    if (glass === 'clear') pane(hatchMats.clear);
-    else if (glass === 'frosted') pane(hatchMats.frosted);
-    else {
-      pane(hatchMats.flutedBack);
-      const ribs = [], r = 9, h = (gz1 - gz0 - 2 * c) * MM;
-      for (let x = gx0 + c + r; x <= gx1 - c - r + 0.1; x += 2 * r) {
-        for (const side of [-1, 1]) {   // half-round reeds on both faces
-          const g = new THREE.CylinderGeometry(r * MM, r * MM, h, 10, 1, false, side > 0 ? 0 : Math.PI, Math.PI);
-          g.translate(x * MM, (gz0 + gz1) / 2 * MM, (yc + side * 3) * MM);
-          ribs.push(g);
-        }
+  // a glass sheet of the chosen type between x0..x1, z0..z1, centred on yc (added to parent)
+  const glassSheet = (x0, x1, z0, z1, yc, parent) => {
+    const pane = (mat) => box(x0, x1, yc - 3, yc + 3, z0, z1, mat, false, parent);
+    if (glass === 'clear') return [pane(hatchMats.clear)];
+    if (glass === 'frosted') return [pane(hatchMats.frosted)];
+    const ribs = [], r = 9, h = (z1 - z0) * MM;
+    for (let x = x0 + r; x <= x1 - r + 0.1; x += 2 * r) {
+      for (const side of [-1, 1]) {   // half-round reeds on both faces
+        const g = new THREE.CylinderGeometry(r * MM, r * MM, h, 10, 1, false, side > 0 ? 0 : Math.PI, Math.PI);
+        g.translate(x * MM, (z0 + z1) / 2 * MM, (yc + side * 3) * MM);
+        ribs.push(g);
       }
-      hatchGroup.add(new THREE.Mesh(mergeGeometries(ribs), hatchMats.ribs));
+    }
+    const rm = new THREE.Mesh(mergeGeometries(ribs), hatchMats.ribs); parent.add(rm);
+    return [pane(hatchMats.flutedBack), rm];
+  };
+  hatchSlide.panes = [];
+  if (glass !== 'open') {
+    const gx0 = X0 + f, gx1 = X1 - f, gz0 = bottom, gz1 = Z1 - f, yc = w.a[1];
+    if (finishes.hatch_opens === 'fixed') {
+      // one fixed sheet in a slim aluminium channel at the middle of the wall
+      const c = 12;
+      box(gx0, gx1, yc - 10, yc + 10, gz0, gz0 + c, hatchMats.alu); box(gx0, gx1, yc - 10, yc + 10, gz1 - c, gz1, hatchMats.alu);
+      box(gx0, gx0 + c, yc - 10, yc + 10, gz0, gz1, hatchMats.alu); box(gx1 - c, gx1, yc - 10, yc + 10, gz0, gz1, hatchMats.alu);
+      glassSheet(gx0 + c, gx1 - c, gz0 + c, gz1 - c, yc, hatchGroup);
+    } else {
+      // sliding pair in a double aluminium track: the west pane (kitchen-side track) slides east behind the east pane
+      const c = 15, j = 10;
+      box(gx0, gx1, yc - 22, yc + 22, gz0, gz0 + c, hatchMats.alu); box(gx0, gx1, yc - 22, yc + 22, gz1 - c, gz1, hatchMats.alu);
+      box(gx0, gx0 + j, yc - 22, yc + 22, gz0, gz1, hatchMats.alu); box(gx1 - j, gx1, yc - 22, yc + 22, gz0, gz1, hatchMats.alu);
+      const ix0 = gx0 + j, ix1 = gx1 - j, PW = (ix1 - ix0) / 2 + 15, pz0 = gz0 + 6, pz1 = gz1 - 6, s = 18;
+      const pane = (px0, track, moving) => {
+        const g = new THREE.Group(); hatchGroup.add(g);
+        const y = yc + track * 11, px1 = px0 + PW;
+        const parts = [
+          box(px0, px0 + s, y - 8, y + 8, pz0, pz1, hatchMats.alu, true, g), box(px1 - s, px1, y - 8, y + 8, pz0, pz1, hatchMats.alu, true, g),
+          box(px0, px1, y - 8, y + 8, pz0, pz0 + s, hatchMats.alu, true, g), box(px0, px1, y - 8, y + 8, pz1 - s, pz1, hatchMats.alu, true, g),
+          ...glassSheet(px0 + s, px1 - s, pz0 + s, pz1 - s, y, g),
+        ];
+        if (moving) {   // finger pulls on both faces of the lead stile
+          const zm = (pz0 + pz1) / 2;
+          parts.push(box(px0 + 4, px0 + 14, y - 16, y - 8, zm - 60, zm + 60, hatchMats.alu, false, g));
+          parts.push(box(px0 + 4, px0 + 14, y + 8, y + 16, zm - 60, zm + 60, hatchMats.alu, false, g));
+        }
+        for (const m of parts) { m.userData.openable = hatchSlide; m.userData.hatchPart = true; raycastTargets.push(m); }
+        return g;
+      };
+      pane(ix1 - PW, 1, false);                              // east pane, dining-side track, stays put
+      hatchSlide.panes = [pane(ix0, -1, true)];              // west pane, kitchen-side track, slides
+      hatchSlide.travel = (ix1 - ix0 - PW) * MM;
+      hatchSlide.apply();
     }
   }
   invalidate(true);
@@ -1088,6 +1124,7 @@ function openableAt(x, y) {
   const reach = Math.hypot(hit.point.x - pos.x, hit.point.z - pos.y);
   return reach < 2.6 ? o : null;
 }
+openables.push(hatchSlide);
 function interactAt(x, y) {
   const o = openableAt(x, y);
   if (o) o.target = o.target ? 0 : 1;
@@ -1099,7 +1136,8 @@ function animateOpenables(dt) {
     invalidate(true);
     o.amt += (o.target - o.amt) * Math.min(1, dt * 7);
     const e = o.amt;
-    if (o.kind === 'fold') applyFold(o);
+    if (o.apply) o.apply();
+    else if (o.kind === 'fold') applyFold(o);
     else if (o.kind === 'slide') applySlide(o);
     else if (o.kind === 'drawer') o.node.position.set(o.base.x + o.nx * o.reach * e, o.base.y, o.base.z + o.nz * o.reach * e);
     else o.node.rotation.y = o.rot + o.sign * o.swing * e;

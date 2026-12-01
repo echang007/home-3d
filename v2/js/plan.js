@@ -147,6 +147,10 @@ export const HATCH_SLOTS = {
     fluted: { name: 'Fixed fluted (reeded) glass', note: 'Lets light through, blurs kitchen mess', color: '#c9d6da' },
     frosted: { name: 'Fixed frosted glass', note: 'Most privacy, plain look', color: '#eef2f3' },
   } },
+  opens: { label: 'Hatch to dining: does the glass open?', default: 'sliding', options: {
+    sliding: { name: 'Sliding pair, half opens', note: 'Click the glass to slide it · aluminium double track', color: '#8d9195' },
+    fixed: { name: 'Fixed, does not open', note: 'Simplest and cheapest', color: '#c9d6da' },
+  } },
   frame: { label: 'Hatch to dining: frame', default: 'white', options: {
     paint: { name: 'Painted plaster edges (V1)', color: '#e9e6e0' },
     white: { name: 'White laminate lining', note: 'Wipeable, crisp edges that do not chip', color: '#eeeeeb' },
