@@ -31,6 +31,11 @@
   .seg { display: flex; border-radius: 999px; padding: 3px; gap: 2px; }
   .seg button { border: 0; background: transparent; padding: 9px 14px; border-radius: 999px; min-height: 40px; font-weight: 550; }
   .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  #topRight { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .seg a { display: flex; align-items: center; padding: 9px 14px; border-radius: 999px; min-height: 40px; font-weight: 600;
+           color: inherit; text-decoration: none; }
+  .seg a[href]:hover { background: rgba(0,0,0,.06); }
+  .seg a[aria-current="page"] { background: var(--accent); color: #fff; }
 
   #bottom { position: fixed; right: calc(12px + var(--sa-r)); bottom: calc(14px + var(--sa-b)); display: flex; gap: 8px; }
   .pill { border-radius: 999px; padding: 10px 16px; min-height: 44px; border: 1px solid var(--edge); font-weight: 600; }
@@ -104,7 +109,7 @@
   @media (max-width: 600px) {
     #mini { width: 104px; height: 120px; }
     #mapCard h1 { font-size: 12.5px; }
-    .seg button { padding: 8px 11px; }
+    .seg button, .seg a { padding: 8px 11px; }
     #bottom { flex-direction: column; align-items: flex-end; }
     #sheet { bottom: calc(14px + var(--sa-b)); right: calc(12px + var(--sa-r)); z-index: 3; }
   }
@@ -123,9 +128,15 @@
     <h1>Our Home</h1>
     <canvas id="mini" aria-label="Floor plan. Tap a room to go there."></canvas>
   </div>
-  <div class="seg panel" role="group" aria-label="View">
-    <button data-mode="first" aria-pressed="true">Walk</button>
-    <button data-mode="plan" aria-pressed="false">Plan</button>
+  <div id="topRight">
+    <div class="seg panel" role="group" aria-label="View">
+      <button data-mode="first" aria-pressed="true">Walk</button>
+      <button data-mode="plan" aria-pressed="false">Plan</button>
+    </div>
+    <nav class="seg panel" aria-label="Version">
+      <a aria-current="page">V1</a>
+      <a href="v2/" data-version title="Go to version 2">V2</a>
+    </nav>
   </div>
 </div>
 

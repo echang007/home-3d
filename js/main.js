@@ -1321,6 +1321,19 @@ function resize() {
 addEventListener('resize', resize); resize();
 setMode('first');
 
+// Version switch (V1 = site root, V2 = /v2/): carry where you stand and look across, so the two are easy to compare.
+try {
+  const v = JSON.parse(sessionStorage.getItem('home3d.carry') || 'null');
+  sessionStorage.removeItem('home3d.carry');
+  if (v && Date.now() - v.t < 60000) {
+    teleport(v.x, v.z, v.heading); yaw = v.yaw; pitch = v.pitch;
+    if (v.mode !== 'first') setMode(v.mode);
+  }
+} catch { /* private mode */ }
+document.querySelectorAll('a[data-version]').forEach((a) => a.addEventListener('click', () => {
+  try { sessionStorage.setItem('home3d.carry', JSON.stringify({ t: Date.now(), x: pos.x, z: pos.y, heading, yaw, pitch, mode })); } catch { /* ignore */ }
+}));
+
 renderer.setAnimationLoop(() => {
   clock.update(); const dt = Math.min(clock.getDelta(), 0.05);
   let speed = 0;

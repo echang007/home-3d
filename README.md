@@ -12,6 +12,19 @@ It runs in the browser on a laptop or a phone.
 - **Strip light** cycles the under-cabinet LED strips between Warm, Natural and Cool.
 - **Go to** jumps to a room. **Finishes** swaps the kitchen floor, the dining and living floor, and the kitchen cabinet colour.
 
+## Versions
+- **V1** (the site root) is the current design and stays as it is.
+- **V2** (`v2/`, https://echang007.github.io/home-3d/v2/) is the same layout with different materials and colours to compare. Its part codes match V1.
+- The **V1 | V2** switch (top right) keeps where you stand and which way you look, so you can flip between them.
+- V2 has its own copy of the code, models and Blender script, so editing it never touches V1. Its Finishes menu adds choices for:
+  - cabinet fronts (incl. two-tone grey base / white top)
+  - worktop
+  - backsplash
+  - niche and cabinet-interior laminate
+  - plinth
+  - kitchen wall paint
+- V2's finishes and strip-light choice are saved separately from V1's.
+
 ## What's modelled
 - **Kitchen** (25 mm above the dining room, with a small robot-vacuum ramp at the doorway):
   - **West wall run:**
