@@ -936,15 +936,17 @@ def build_kitchen(M):
     NX0, NX1 = 2000, 3580
     MID = (NX0 + NX1) / 2
     j.box(NX0, NX1, 3000, 3550, 0, 100, M["plinth"])
-    carcass(j, M, NX0, MID, 3000, 3580, 100, 870, "+y", shelves=0)
-    carcass(j, M, MID, NX1, 3000, 3580, 100, 870, "+y", shelves=1)
-    # left column: three drawers; right column: one drawer + a hinged cabinet door above it
-    for (z0, z1) in ((100, 357), (357, 613), (613, 870)):
-        ex = (lambda q: cutlery_insert(q, M, NX0 + 45, MID - 45, 3170, 3560, 613 + 2.5 + 32)) if z0 == 613 else None
-        fronts_south(C, M, "k_niche", NX0, MID, 3580, 3600, z0, z1, "drawer", extra=ex)
-    QM = (MID + NX1) / 2   # a full-height pair of doors (shelf inside), like the cabinets overhead
-    fronts_south(C, M, "k_niche", MID, QM, 3580, 3600, 100, 870, "door", hinge="left")
-    fronts_south(C, M, "k_niche", QM, NX1, 3580, 3600, 100, 870, "door", hinge="right")
+    # four columns lined up with the four upper doors: a pull-out drawer on top, a hinged cupboard below
+    W4 = (NX1 - NX0) / 4
+    DZ = 670   # drawer / cupboard split
+    for k in range(4):
+        xa, xb = NX0 + k * W4, NX0 + (k + 1) * W4
+        carcass(j, M, xa, xb, 3000, 3580, 100, 870, "+y", shelves=0)
+        j.box(xa + 18, xb - 18, 3018, 3580, DZ - 9, DZ + 9, M["interior"], uv=0.5)        # divider under the drawer
+        j.box(xa + 18, xb - 18, 3018, 3550, 376, 394, M["interior"], uv=0.5)             # shelf in the cupboard
+        ex = (lambda q, a=xa, b=xb: cutlery_insert(q, M, a + 45, b - 45, 3170, 3560, DZ + 2.5 + 32)) if k == 0 else None
+        fronts_south(C, M, "k_niche", xa, xb, 3580, 3600, DZ, 870, "drawer", extra=ex)
+        fronts_south(C, M, "k_niche_low", xa, xb, 3580, 3600, 100, DZ, "door", hinge="left" if k % 2 == 0 else "right")
     j.box(NX0, NX1, 3000, 3620, 870, 900, M["counter"], bevel=1.5, uv=1.2)
     # white finished end panels on the exposed west end (beside the toilet door)
     j.box(NX0 - 18, NX0, 3000, 3600, 0, 870, M["front"], bevel=1.5, uv=0.9)

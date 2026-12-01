@@ -1143,7 +1143,7 @@ function hideHint() { hint.classList.add('gone'); clearTimeout(hintTimer); }
 const FRIENDLY = [
   [/^k_base_door/, 'Base cabinet door'], [/^k_base_drawer/, 'Base drawer'], [/^k_wall_door/, 'Wall cabinet door'],
   [/^k_fridge_door_01/, 'Freezer door (top)'], [/^k_fridge_door_02/, 'Chiller door (bottom)'], [/^k_fridge_door/, 'Fridge door'], [/^k_fridge_drawer/, 'Freezer drawer'], [/^k_niche_drawer/, 'Niche unit drawer'],
-  [/^k_niche_door/, 'Niche unit upper door'], [/^k_pantry_door/, 'Pantry door'], [/^obs_kitchen_run/, 'Counter, sink & hob run'],
+  [/^k_niche_door/, 'Niche unit upper door'], [/^k_niche_low_door/, 'Niche unit cupboard door'], [/^k_pantry_door/, 'Pantry door'], [/^obs_kitchen_run/, 'Counter, sink & hob run'],
   [/^deco_kitchen_uppers/, 'Wall cabinets, hood & backsplash'], [/^obs_bath_joinery/, 'Niche unit'],
   [/^deco_niche_props/, 'Plant & standing poster'], [/^obs_washer/, 'Washing machine'], [/^obs_fridge/, 'Fridge'],
   [/^ceil_light/, 'Ceiling light'], [/^k_sauce/, 'Sauce pull-out'], [/^deco_washer_shelves/, 'Shelves over washer'],

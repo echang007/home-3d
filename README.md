@@ -36,7 +36,7 @@ It runs in the browser on a laptop or a phone.
     - Sintered-stone worktop, and a crystal tempered-glass backsplash with a wiring cover strip above it.
     - Wall cabinets, including a merged cabinet with two shelves and a flush cabinet over the sink.
     - LED strips under the cabinets: Warm, Natural or Cool.
-  - **Bathroom wall:** open niche lined in grey laminate, with a floating shelf, a 3-socket power point and LED lighting. Steamer, air fryer, flask, kettle and water jug on the counter. Drawers and a cupboard below, cabinets above.
+  - **Bathroom wall:** open niche lined in grey laminate, with a floating shelf, a 3-socket power point and LED lighting. Steamer, air fryer, flask, kettle and water jug on the counter. Below: four pull-out drawers (cutlery tray in the left one) over four cupboards with a shelf each, lined up with the four cabinets above.
   - **Window end:**
     - Three-panel window.
     - Washer, with a broom and dustpan in the gap beside it.
