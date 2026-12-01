@@ -139,6 +139,26 @@ export const MATERIAL_SLOTS = {
   } },
 };
 
+// V2: the open hatch between kitchen and dining (the 'pass' opening in the kitchen | dining wall)
+export const HATCH_SLOTS = {
+  glass: { label: 'Hatch to dining: glass', default: 'fluted', options: {
+    open: { name: 'Open, no glass (V1)', color: '#d9d6d0' },
+    clear: { name: 'Fixed clear tempered glass', note: 'Keeps the view and light, stops smoke and oil', color: '#dfe9ec' },
+    fluted: { name: 'Fixed fluted (reeded) glass', note: 'Lets light through, blurs kitchen mess', color: '#c9d6da' },
+    frosted: { name: 'Fixed frosted glass', note: 'Most privacy, plain look', color: '#eef2f3' },
+  } },
+  frame: { label: 'Hatch to dining: frame', default: 'white', options: {
+    paint: { name: 'Painted plaster edges (V1)', color: '#e9e6e0' },
+    white: { name: 'White laminate lining', note: 'Wipeable, crisp edges that do not chip', color: '#eeeeeb' },
+    grey: { name: 'Light grey laminate lining', color: '#b4b7b9' },
+    alu: { name: 'Slim grey aluminium trim', color: '#8d9195' },
+  } },
+  ledge: { label: 'Hatch to dining: ledge', default: 'stone', options: {
+    none: { name: 'No ledge (V1)', color: '#e9e6e0' },
+    stone: { name: 'Ledge in the worktop stone', note: 'Offcut from the worktop slab, 180 mm deep on the dining side', color: '#e6e3de' },
+  } },
+};
+
 // kitchen wall paint (walls facing into the kitchen only)
 export const PAINT_OPTIONS = {
   coolGrey: { name: 'Cool light grey', note: 'Washable / scrubbable kitchen paint', color: '#d9dcdc' },

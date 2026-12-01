@@ -8,7 +8,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { CEIL, WALLS, ROOMS, OUTLINE, POLE_HOLDERS, START, FLOOR_OPTIONS, FLOOR_SLOTS, CABINET_OPTIONS, PAINT_OPTIONS, MATERIAL_SLOTS } from './plan.js';
+import { CEIL, WALLS, ROOMS, OUTLINE, POLE_HOLDERS, START, FLOOR_OPTIONS, FLOOR_SLOTS, CABINET_OPTIONS, PAINT_OPTIONS, MATERIAL_SLOTS, HATCH_SLOTS } from './plan.js';
 
 const $ = (s) => document.querySelector(s);
 const MM = 0.001;
@@ -677,6 +677,7 @@ function setupGlass() {
 const FINISH_KEY = 'home3d.v2.finishes';   // V2 keeps its own finish choices
 let finishes = { kitchen: FLOOR_SLOTS.kitchen.default, living: FLOOR_SLOTS.living.default, cabinets: 'twoTone', paint: 'coolGrey' };
 for (const [k, slot] of Object.entries(MATERIAL_SLOTS)) finishes[k] = slot.default;
+for (const [k, slot] of Object.entries(HATCH_SLOTS)) finishes['hatch_' + k] = slot.default;
 try { Object.assign(finishes, JSON.parse(localStorage.getItem(FINISH_KEY) || '{}')); } catch { /* private mode */ }
 const texLoader = new THREE.TextureLoader();
 let oakMap = null;
@@ -701,6 +702,7 @@ function applyFinishes() {
     m.color.set(c.base || c.color); m.map = c.map ? oakMap : null; m.needsUpdate = true;
   }
   applyMaterialSlots();
+  buildHatch();
   try { localStorage.setItem(FINISH_KEY, JSON.stringify(finishes)); } catch { /* ignore */ }
 }
 
@@ -721,6 +723,82 @@ function applyMaterialSlots() {
       m.needsUpdate = true;
     }
   });
+  invalidate(true);
+}
+
+// V2 hatch between kitchen and dining: glass, frame lining and a stone ledge, built from the 'pass' opening.
+// Lives in its own group outside the furniture, so part codes stay the same as V1.
+const hatchGroup = new THREE.Group(); scene.add(hatchGroup);
+const hatchMats = {
+  white: new THREE.MeshStandardMaterial({ color: '#eeeeeb', roughness: 0.5 }),
+  grey: new THREE.MeshStandardMaterial({ color: '#b4b7b9', roughness: 0.5 }),
+  alu: new THREE.MeshStandardMaterial({ color: '#8d9195', roughness: 0.35, metalness: 0.8 }),
+  clear: new THREE.MeshPhysicalMaterial({ color: '#dfe9ec', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.16, depthWrite: false }),
+  frosted: new THREE.MeshStandardMaterial({ color: '#eef2f3', roughness: 0.9, transparent: true, opacity: 0.84, depthWrite: false }),
+  flutedBack: new THREE.MeshStandardMaterial({ color: '#e3ebee', roughness: 0.3, transparent: true, opacity: 0.32, depthWrite: false }),
+  ribs: new THREE.MeshStandardMaterial({ color: '#f1f5f6', roughness: 0.25, transparent: true, opacity: 0.55, depthWrite: false }),
+  stoneFallback: new THREE.MeshStandardMaterial({ color: '#e6e3de', roughness: 0.32 }),
+};
+function buildHatch() {
+  for (const c of [...hatchGroup.children]) { hatchGroup.remove(c); c.geometry.dispose(); }
+  const w = WALLS.find((q) => (q.openings || []).some((o) => o.kind === 'pass'));
+  const o = w?.openings.find((q) => q.kind === 'pass');
+  if (!o || w.a[1] !== w.b[1]) return;                       // horizontal wall only (kitchen | dining)
+  const glass = finishes.hatch_glass, frame = finishes.hatch_frame, ledge = finishes.hatch_ledge === 'stone';
+  const X0 = Math.min(o.from, o.to), X1 = Math.max(o.from, o.to), Z0 = o.sill, Z1 = o.head;
+  const YK = w.a[1] - w.t / 2, YD = w.a[1] + w.t / 2;      // kitchen face (north), dining face (south)
+  const box = (x0, x1, y0, y1, z0, z1, mat, shadow = true) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * MM, (z1 - z0) * MM, (y1 - y0) * MM), mat);
+    m.position.set((x0 + x1) / 2 * MM, (z0 + z1) / 2 * MM, (y0 + y1) / 2 * MM);
+    m.castShadow = m.receiveShadow = shadow; hatchGroup.add(m); return m;
+  };
+  // ledge: a worktop-stone slab through the opening, 180 mm proud on the dining side (covers the V1 plaster sill)
+  let bottom = Z0;
+  if (ledge) {
+    let stone = null;
+    furniture.traverse((n) => { if (!stone && n.isMesh) for (const m of [].concat(n.material)) if (m.name === 'Sintered stone') stone = m; });
+    box(X0 - 60, X1 + 60, YK - 35, YD + 180, Z0 - 22, Z0 + 8, stone || hatchMats.stoneFallback);
+    bottom = Z0 + 8;
+  }
+  // frame: lining on the reveals (laminate 15 mm, or aluminium 3 mm with 12 mm lips on both faces)
+  let f = 0;
+  if (frame === 'white' || frame === 'grey') {
+    f = 15; const m = hatchMats[frame];
+    box(X0, X0 + f, YK - 2, YD + 2, bottom, Z1, m); box(X1 - f, X1, YK - 2, YD + 2, bottom, Z1, m);
+    box(X0, X1, YK - 2, YD + 2, Z1 - f, Z1, m);
+    if (!ledge) { box(X0, X1, YK - 2, YD + 2, Z0, Z0 + f, m); bottom = Z0 + f; }
+  } else if (frame === 'alu') {
+    f = 3; const m = hatchMats.alu;
+    box(X0, X0 + f, YK, YD, bottom, Z1, m); box(X1 - f, X1, YK, YD, bottom, Z1, m); box(X0, X1, YK, YD, Z1 - f, Z1, m);
+    const low = ledge ? bottom : Z0 - 12;
+    for (const [y0, y1] of [[YK - 3, YK], [YD, YD + 3]]) {                       // angle lips on both wall faces
+      box(X0 - 12, X0 + f, y0, y1, low, Z1 + 12, m); box(X1 - f, X1 + 12, y0, y1, low, Z1 + 12, m);
+      box(X0 - 12, X1 + 12, y0, y1, Z1 - f, Z1 + 12, m);
+      if (!ledge) box(X0 - 12, X1 + 12, y0, y1, Z0 - 12, Z0 + f, m);
+    }
+    if (!ledge) { box(X0, X1, YK, YD, Z0, Z0 + f, m); bottom = Z0 + f; }
+  }
+  // glass, fixed in a slim aluminium channel at the middle of the wall
+  if (glass !== 'open') {
+    const gx0 = X0 + f, gx1 = X1 - f, gz0 = bottom, gz1 = Z1 - f, yc = w.a[1], c = 12;
+    box(gx0, gx1, yc - 10, yc + 10, gz0, gz0 + c, hatchMats.alu); box(gx0, gx1, yc - 10, yc + 10, gz1 - c, gz1, hatchMats.alu);
+    box(gx0, gx0 + c, yc - 10, yc + 10, gz0, gz1, hatchMats.alu); box(gx1 - c, gx1, yc - 10, yc + 10, gz0, gz1, hatchMats.alu);
+    const pane = (mat) => box(gx0 + c, gx1 - c, yc - 3, yc + 3, gz0 + c, gz1 - c, mat, false);
+    if (glass === 'clear') pane(hatchMats.clear);
+    else if (glass === 'frosted') pane(hatchMats.frosted);
+    else {
+      pane(hatchMats.flutedBack);
+      const ribs = [], r = 9, h = (gz1 - gz0 - 2 * c) * MM;
+      for (let x = gx0 + c + r; x <= gx1 - c - r + 0.1; x += 2 * r) {
+        for (const side of [-1, 1]) {   // half-round reeds on both faces
+          const g = new THREE.CylinderGeometry(r * MM, r * MM, h, 10, 1, false, side > 0 ? 0 : Math.PI, Math.PI);
+          g.translate(x * MM, (gz0 + gz1) / 2 * MM, (yc + side * 3) * MM);
+          ribs.push(g);
+        }
+      }
+      hatchGroup.add(new THREE.Mesh(mergeGeometries(ribs), hatchMats.ribs));
+    }
+  }
   invalidate(true);
 }
 
@@ -1112,6 +1190,9 @@ function openSheet(kind) {
       group(slot.label, Object.entries(slot.options), finishes[k], (v) => { finishes[k] = v; applyFinishes(); });
     }
     group('Kitchen wall paint', Object.entries(PAINT_OPTIONS), finishes.paint, (k) => { finishes.paint = k; applyFinishes(); });
+    for (const [k, slot] of Object.entries(HATCH_SLOTS)) {
+      group(slot.label, Object.entries(slot.options), finishes['hatch_' + k], (v) => { finishes['hatch_' + k] = v; applyFinishes(); });
+    }
     const hb = document.createElement('h3'); hb.textContent = 'Brightness'; body.append(hb);
     const rng = document.createElement('input'); rng.type = 'range'; rng.id = 'bright'; rng.min = '0.4'; rng.max = '1.4'; rng.step = '0.05';
     rng.value = String(exposure); rng.className = 'bright';

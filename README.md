@@ -23,6 +23,7 @@ It runs in the browser on a laptop or a phone.
   - niche and cabinet-interior laminate
   - plinth
   - kitchen wall paint
+  - the kitchen-to-dining hatch: glass (clear / fluted / frosted), a laminate or aluminium frame, and a ledge in the worktop stone
 - V2's finishes and strip-light choice are saved separately from V1's.
 
 ## What's modelled
