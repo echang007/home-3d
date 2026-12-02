@@ -627,7 +627,8 @@ def build_kitchen(M):
             front(C, M, "k_base", 782, 800, ya + 2.5, mid - 1.5, 102.5, 867.5, "door", (1, 0), hinge=(800, ya + 2.5))
             front(C, M, "k_base", 782, 800, mid + 1.5, yb - 2.5, 102.5, 867.5, "door", (1, 0), hinge=(800, yb - 2.5))
         else:
-            fronts_west(C, M, "k_base", 782, 800, ya, yb, 100, 870, rows=r, hinge_south=(i % 2 == 0),
+            fronts_west(C, M, "k_base", 782, 800, ya, yb, 100, 870, rows=r,
+                        hinge_south=(i in (0, 3)),   # under the hob (i 3, 4): hinges on the outer edges, opening as a pair
                         extra_top=plates_and_bowls if i == 5 else None)
     # countertop with the sink opening (sink y 2770..3570, x 300..750)
     S0, S1 = 2770, 3570
@@ -725,7 +726,8 @@ def build_kitchen(M):
     # over the hood: a small cabinet each side of the exhaust duct casing (DUCT0..DUCT1)
     DUCT0, DUCT1 = 4820, 5100
     # (ya, yb, underside z, depth, fronts, shelves); "pair" = two doors opening left and right
-    secs = [(6850, 6163, 1590, 350, "single", 1), (6163, 5475, 1590, 350, "single", 1),
+    secs = [(6850, 6163, 1590, 350, "single", 2),   # over the steamer: 3 rows
+            (6163, 5475, 1590, 350, "single", 1),
             (5475, 4963, 1800, 350, "hood", 0), (4963, 4444, 1800, 350, "hood", 0),
             (4444, 3431, 1590, 350, "pair", 2),            # between hood and sink: one cabinet, no divider
             (3431, 2413, 1590, 350, "pair", 2)]            # over the sink, flush with its neighbours
