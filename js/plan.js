@@ -94,8 +94,21 @@ export const FLOOR_OPTIONS = {
   ceramic:    { name: 'White ceramic (current)', note: 'The existing dining & living tiles', base: '#e8e6e1', grout: '#c4c0b9', size: [0.6, 0.6], rough: 0.32, cloud: 0.03 },
 };
 
+// Mom's tile samples (photo 2026-12-03, top row left to right, then bottom row); colours read off the photo,
+// laid as 300 x 600 rectangles (user, 2026-12-03). The Floor button cycles the kitchen floor through these.
+export const MOM_SAMPLES = ['mom1', 'mom2', 'mom3', 'mom4', 'mom5', 'mom6', 'mom7'];
+Object.assign(FLOOR_OPTIONS, {
+  mom1: { name: 'Sample 1 · Pale grey stone', note: "Mom's pick · faint white veins · matt", base: '#c6c4bf', grout: '#aeaba5', size: [0.6, 0.3], rough: 0.85, cloud: 0.04, speck: 0.04, slate: 0.08 },
+  mom2: { name: 'Sample 2 · Light grey sandstone', note: "Mom's pick · fine grainy texture · matt", base: '#bcbec0', grout: '#a3a5a7', size: [0.6, 0.3], rough: 0.9, speck: 0.14, cloud: 0.04 },
+  mom3: { name: 'Sample 3 · Taupe slate', note: "Mom's pick · rippled slate face · matt", base: '#76726a', grout: '#5e5a53', size: [0.6, 0.3], rough: 0.88, cloud: 0.08, speck: 0.05, slate: 0.22 },
+  mom4: { name: 'Sample 4 · Taupe concrete', note: "Mom's pick · plain, even · matt", base: '#8a857e', grout: '#716c65', size: [0.6, 0.3], rough: 0.86, cloud: 0.06, speck: 0.04 },
+  mom5: { name: 'Sample 5 · Light cement', note: "Mom's pick · plain, soft clouding · matt", base: '#bdbbb6', grout: '#a3a19c', size: [0.6, 0.3], rough: 0.86, cloud: 0.06, speck: 0.03 },
+  mom6: { name: 'Sample 6 · Greige stone', note: "Mom's pick · fine texture · matt", base: '#b5b2ab', grout: '#9b9891', size: [0.6, 0.3], rough: 0.87, cloud: 0.05, speck: 0.07 },
+  mom7: { name: 'Sample 7 · Grey slate', note: "Mom's pick · light slate ripples · matt", base: '#a19f9a', grout: '#878580', size: [0.6, 0.3], rough: 0.88, cloud: 0.06, speck: 0.04, slate: 0.16 },
+});
+
 export const FLOOR_SLOTS = {
-  kitchen: { label: 'Kitchen floor', default: 'stoneR11', options: ['stoneR11', 'charcoalR10', 'terrazzoR10', 'slateR11', 'marble'] },
+  kitchen: { label: 'Kitchen floor', default: 'mom1', options: [...MOM_SAMPLES, 'stoneR11', 'charcoalR10', 'terrazzoR10', 'slateR11', 'marble'] },
   living: { label: 'Dining & living floor', default: 'ceramic', options: ['ceramic', 'stoneR11', 'charcoalR10', 'terrazzoR10', 'marble'] },
 };
 

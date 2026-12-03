@@ -594,10 +594,14 @@ def plates_and_bowls(q, ya, yb, za):
             q.cyl((cx, cy), 72, zb + k * 22, zb + k * 22 + 55, M["pot"], r2=48, segs=24)
 
 
-def ceiling_light(col, M, name, x, y, w=None, d=None):
-    """Round flush light, or a big rectangular LED panel when w x d (mm) are given."""
+def ceiling_light(col, M, name, x, y, w=None, d=None, surface=False):
+    """Round flush light, or a big rectangular LED panel when w x d (mm) are given.
+    surface=True: surface-mounted panel with a deeper white box frame and a wider border (kitchen, 2026-12-03)."""
     p = Piece(name, col)
-    if w:
+    if w and surface:
+        p.box(x - w / 2, x + w / 2, y - d / 2, y + d / 2, 2540, 2600, M["ceramic"], bevel=4)   # 60 mm deep white frame
+        p.box(x - w / 2 + 35, x + w / 2 - 35, y - d / 2 + 35, y + d / 2 - 35, 2536, 2541, M["light"])
+    elif w:
         p.box(x - w / 2, x + w / 2, y - d / 2, y + d / 2, 2555, 2600, M["ceramic"], bevel=6)   # slim white frame
         p.box(x - w / 2 + 25, x + w / 2 - 25, y - d / 2 + 25, y + d / 2 - 25, 2550, 2556, M["light"])
     else:
@@ -1078,8 +1082,9 @@ def build_kitchen(M):
     wp.cyl((6300, 960), 5, 235, DX0 + 10, M["pvcwhite"], axis="x", segs=10)    # into the back of the dispenser
     wp.finish()
 
-    ceiling_light(C, M, "ceil_light_k1", 1500, 3500, w=600, d=600)     # square panel nearer the window
-    ceiling_light(C, M, "ceil_light_k2", 1800, 5500, w=1200, d=600)    # long panel turned across the kitchen
+    # 30 x 120 cm surface-mounted panels (user's photo, 2026-12-03), both turned across the kitchen
+    ceiling_light(C, M, "ceil_light_k1", 1500, 3500, w=1200, d=300, surface=True)   # nearer the window
+    ceiling_light(C, M, "ceil_light_k2", 1800, 5500, w=1200, d=300, surface=True)
 
 
 # ---------------------------------------------------------------- dining
