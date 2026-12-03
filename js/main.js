@@ -714,6 +714,11 @@ let yaw = heading, pitch = -0.12, dist = isTouch ? 2.8 : 2.3;
 let mode = 'first';   // third | first | plan
 const keys = new Set();
 const joy = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
+// tap-to-walk (phones): tap the floor, a wall or a cabinet and you glide there; an orange ring marks the spot
+const walkGoal = { on: false, x: 0, z: 0, stuck: 0, t: 0 };
+const walkRing = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.21, 40).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: '#d65c28', transparent: true, opacity: 0.9, depthWrite: false }));
+walkRing.visible = false; walkRing.renderOrder = 5; scene.add(walkRing);
 
 function collide(p) {
   for (let it = 0; it < 3; it++) {
@@ -795,26 +800,26 @@ canvas.addEventListener('pointerdown', (e) => {
     const r = canvas.requestPointerLock?.(); r?.catch?.(() => {});
   }
   try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already locked */ }
-  const inJoyZone = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.4;
-  if (inJoyZone && joy.id === null) {
-    joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.y = 0;
-    document.body.classList.add('walking');
-    const el = $('#joy'); el.style.left = `${e.clientX}px`; el.style.top = `${e.clientY}px`; el.classList.add('on');
+  // the move pad only reacts to touches on (or just around) the pad itself; everywhere else is look / tap
+  const pad = $('#joy').getBoundingClientRect(), pcx = pad.left + pad.width / 2, pcy = pad.top + pad.height / 2;
+  const onPad = e.pointerType !== 'mouse' && pad.width > 0 && Math.hypot(e.clientX - pcx, e.clientY - pcy) < pad.width / 2 + 22;
+  if (onPad && joy.id === null) {
+    joy.id = e.pointerId; joy.ox = pcx; joy.oy = pcy; joy.x = joy.y = 0;
+    endWalk(); $('#joy').classList.add('on'); moveKnob(e.clientX, e.clientY);
   } else {
     looks.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (looks.size === 2) { const [a, b] = [...looks.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom }; }
   }
-  hideHint();
 });
+function moveKnob(x, y) {
+  const R = 40; let dx = x - joy.ox, dy = y - joy.oy;
+  const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+  joy.x = dx / R; joy.y = dy / R;
+  $('#knob').style.transform = `translate(${dx}px, ${dy}px)`;
+}
 canvas.addEventListener('pointermove', (e) => {
   if (mode === 'plan') return;
-  if (e.pointerId === joy.id) {
-    const R = 55; let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy;
-    const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
-    joy.x = dx / R; joy.y = dy / R;
-    $('#knob').style.transform = `translate(${dx}px, ${dy}px)`;
-    return;
-  }
+  if (e.pointerId === joy.id) { moveKnob(e.clientX, e.clientY); return; }
   const l = looks.get(e.pointerId); if (!l) return;
   if (looks.size === 2 && pinch) {
     l.x = e.clientX; l.y = e.clientY;
@@ -823,9 +828,15 @@ canvas.addEventListener('pointermove', (e) => {
     applyFov();
     return;
   }
-  const s = e.pointerType === 'mouse' ? 0.0042 : 0.0058;
-  yaw -= (e.clientX - l.x) * s;
-  pitch = THREE.MathUtils.clamp(pitch - (e.clientY - l.y) * s, -1.45, 1.35);
+  if (e.pointerType === 'mouse') {
+    yaw -= (e.clientX - l.x) * 0.0042;
+    pitch = THREE.MathUtils.clamp(pitch - (e.clientY - l.y) * 0.0042, -1.45, 1.35);
+  } else {
+    // touch: drag the picture itself, like a street-view photo; the spot under the finger stays under it
+    const s = THREE.MathUtils.degToRad(camera.fov) / innerHeight;
+    yaw += (e.clientX - l.x) * s;
+    pitch = THREE.MathUtils.clamp(pitch + (e.clientY - l.y) * s, -1.45, 1.35);
+  }
   l.x = e.clientX; l.y = e.clientY;
 });
 const endPointer = (e) => {
@@ -837,7 +848,7 @@ canvas.addEventListener('pointerup', (e) => {
   endPointer(e);
   const isTap = tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && performance.now() - tap.t < 350;
   if (mode === 'plan' && isTap) planTap(e);
-  else if (isTap && !wasJoy && e.pointerType !== 'mouse') interactAt(e.clientX, e.clientY);
+  else if (isTap && !wasJoy && e.pointerType !== 'mouse' && !interactAt(e.clientX, e.clientY)) walkTo(e.clientX, e.clientY);
 });
 canvas.addEventListener('pointercancel', endPointer);
 let zoom = 1;   // 1 = normal lens; <1 zooms in, >1 widens
@@ -1054,6 +1065,44 @@ function interactAt(x, y) {
   if (o) o.target = o.target ? 0 : 1;
   return !!o;
 }
+function walkTo(sx, sy) {
+  if (mode === 'plan') return;
+  centerV.set((sx / innerWidth) * 2 - 1, -(sy / innerHeight) * 2 + 1);
+  ray.setFromCamera(centerV, camera);
+  const hit = ray.intersectObjects([...floorMeshes, ...raycastTargets], false)[0];
+  if (!hit) return;
+  const p = new THREE.Vector2(hit.point.x, hit.point.z);
+  if (!floorMeshes.includes(hit.object)) {   // a wall or a cabinet: stop just in front of it
+    const d = ray.ray.direction, h = Math.hypot(d.x, d.z) || 1;
+    p.x -= (d.x / h) * (RADIUS + 0.15); p.y -= (d.z / h) * (RADIUS + 0.15);
+  }
+  const r = roomAt(p.x, p.y);
+  if (!r || r.noVisit) return;
+  collide(p);
+  Object.assign(walkGoal, { on: true, x: p.x, z: p.y, stuck: 0, t: 0 });
+  walkRing.position.set(p.x, floorY(p.x, p.y) + 0.012, p.y);
+  walkRing.material.opacity = 0.9; walkRing.visible = true;
+  hideHint(); invalidate();
+}
+function stepWalk(dt) {
+  const dx = walkGoal.x - pos.x, dz = walkGoal.z - pos.y, d = Math.hypot(dx, dz);
+  walkGoal.t += dt;
+  if (d < 0.04 || walkGoal.t > 10) { endWalk(); return 0; }
+  const step = Math.min(d, Math.min(1.5, 0.35 + d * 1.4) * dt);   // eases in to a stop
+  const before = pos.clone();
+  pos.x += (dx / d) * step; pos.y += (dz / d) * step;
+  collide(pos);
+  const moved = before.distanceTo(pos);
+  walkGoal.stuck = moved < step * 0.25 ? walkGoal.stuck + 1 : 0;
+  if (walkGoal.stuck > 8) endWalk();
+  walkRing.material.opacity = Math.min(0.9, d * 1.6);
+  invalidate();
+  return moved / dt;
+}
+function endWalk() {
+  if (!walkGoal.on && !walkRing.visible) return;
+  walkGoal.on = false; walkRing.visible = false; invalidate();
+}
 function animateOpenables(dt) {
   for (const o of openables) {
     if (Math.abs(o.target - o.amt) < 1e-4) continue;
@@ -1088,6 +1137,7 @@ orbit.enabled = false;
 let lastWalkMode = 'first';
 function setMode(m) {
   mode = m;
+  if (m === 'plan') endWalk();
   if (m === 'plan' && locked()) document.exitPointerLock();
   if (m !== 'plan') lastWalkMode = m;
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
@@ -1219,8 +1269,8 @@ const labels = ROOMS.map((r) => {
 
 // hint
 const hint = $('#hint');
-hint.textContent = isTouch ? 'Left thumb to walk · drag to look · tap a drawer or door to open it · Tags shows part codes' : 'Click to look with the mouse · WASD to walk · click a drawer or door (or E) to open it · hold Shift for part codes · hold C to crouch · Esc frees the cursor';
-let hintTimer = setTimeout(hideHint, 9000);
+hint.textContent = isTouch ? 'Tap the floor to walk there, or use the round pad · drag to look around · tap a door or drawer to open it' : 'Click to look with the mouse · WASD to walk · click a drawer or door (or E) to open it · hold Shift for part codes · hold C to crouch · Esc frees the cursor';
+let hintTimer = setTimeout(hideHint, isTouch ? 30000 : 9000);
 function hideHint() { hint.classList.add('gone'); clearTimeout(hintTimer); }
 
 // ---------------------------------------------------------------- part codes (hold Shift / Tags button)
@@ -1316,6 +1366,11 @@ if (!document.documentElement.requestFullscreen) $('#btnFull').hidden = true;
 $('#btnFull').onclick = toggleFull;
 document.addEventListener('fullscreenchange', () => { $('#btnFull').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
 $('#btnTags').onclick = () => { tagsPinned = !tagsPinned; setTags(tagsPinned); };
+$('#btnMore').onclick = () => {
+  const open = $('#bottom').classList.toggle('open');
+  $('#btnMore').textContent = open ? 'Less' : 'More';
+  $('#btnMore').setAttribute('aria-expanded', String(open));
+};
 const tagP = new THREE.Vector3(), tagDir = new THREE.Vector3();
 function updateTags() {
   if (!tagsOn || mode === 'plan') { if (tagsOn) for (const t of tags) t.el.style.display = 'none'; return; }
@@ -1431,10 +1486,12 @@ renderer.setAnimationLoop(() => {
     if (keys.has('KeyD')) mx += 1;
     if (keys.has('ArrowLeft')) yaw += dt * 2.2;
     if (keys.has('ArrowRight')) yaw -= dt * 2.2;
-    mx += joy.x; my -= joy.y;
+    my -= joy.y;
+    if (Math.abs(joy.x) > 0.2) yaw -= ((joy.x - Math.sign(joy.x) * 0.2) / 0.8) * dt * 1.6;
     const mag = Math.min(1, Math.hypot(mx, my));
     if (mag > 0.08) {
-      const run = keys.has('Space') || Math.hypot(joy.x, joy.y) > 0.92;
+      endWalk();
+      const run = keys.has('Space');
       speed = (run ? 2.6 : 1.4) * mag;
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
       const dx = (fx * my + rx * mx) / (Math.hypot(mx, my) || 1), dz = (fz * my + rz * mx) / (Math.hypot(mx, my) || 1);
@@ -1448,7 +1505,7 @@ renderer.setAnimationLoop(() => {
         heading += d * Math.min(1, dt * 10);
       }
       hideHint();
-    }
+    } else if (walkGoal.on) speed = stepWalk(dt);
     if (mode === 'first') heading = yaw;
   }
   person.position.set(pos.x, floorY(pos.x, pos.y), pos.y);

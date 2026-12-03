@@ -39,6 +39,7 @@
 
   #bottom { position: fixed; right: calc(12px + var(--sa-r)); bottom: calc(14px + var(--sa-b)); display: flex; gap: 8px; }
   .pill { border-radius: 999px; padding: 10px 16px; min-height: 44px; border: 1px solid var(--edge); font-weight: 600; }
+  #btnMore { display: none; }
 
   #roomPill { position: fixed; top: calc(70px + var(--sa-t)); left: 50%; transform: translate(-50%, -8px); opacity: 0;
               transition: .35s; border-radius: 999px; padding: 7px 16px; font-weight: 650; pointer-events: none; }
@@ -49,20 +50,23 @@
           max-width: calc(100% - 32px); pointer-events: none; }
   #hint.gone { opacity: 0; }
 
-  #joy { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
-         background: rgba(255,255,255,.28); border: 2px solid rgba(255,255,255,.7); opacity: 0; pointer-events: none; transition: opacity .15s; }
-  #joy.on { opacity: 1; }
-  #knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
-          background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
-  #joyHint { position: fixed; left: calc(28px + var(--sa-l)); bottom: calc(28px + var(--sa-b)); width: 96px; height: 96px; border-radius: 50%;
-             border: 2px dashed rgba(255,255,255,.75); display: none; place-items: center; color: #fff; font-size: 12px; font-weight: 600;
-             text-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none; text-align: center; }
-  @media (pointer: coarse) { #joyHint { display: grid; } #hint { bottom: calc(150px + var(--sa-b)); } }
+  /* phone move pad: fixed bottom-left, always there in Walk view. Up/down walks, left/right turns. */
+  #joy { position: fixed; left: calc(20px + var(--sa-l)); bottom: calc(20px + var(--sa-b)); width: 112px; height: 112px; border-radius: 50%;
+         background: rgba(30,30,34,.22); border: 2px solid rgba(255,255,255,.8); box-shadow: 0 2px 12px rgba(0,0,0,.18);
+         display: none; pointer-events: none; transition: background .15s; }
+  #joy.on { background: rgba(30,30,34,.34); }
+  #joy i { position: absolute; color: #fff; font: normal 12px/1 system-ui, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  #joy i:nth-child(2) { left: 50%; top: 7px; transform: translateX(-50%); }
+  #joy i:nth-child(3) { left: 50%; bottom: 7px; transform: translateX(-50%); }
+  #joy i:nth-child(4) { top: 50%; left: 8px; transform: translateY(-50%); }
+  #joy i:nth-child(5) { top: 50%; right: 8px; transform: translateY(-50%); }
+  #knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%;
+          background: rgba(255,255,255,.95); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  @media (pointer: coarse) { body:not([data-mode="plan"]) #joy { display: block; } #hint { bottom: calc(146px + var(--sa-b)); } }
   #cross { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,.9);
            box-shadow: 0 0 0 1.5px rgba(0,0,0,.35); display: none; pointer-events: none; }
   body.locked:not([data-mode="plan"]) #cross { display: block; }
   body.aim #cross { width: 14px; height: 14px; margin: -7px; background: var(--accent); }
-  body[data-mode="plan"] #joyHint, body.walking #joyHint { display: none; }
 
   #labels .label { position: fixed; left: 0; top: 0; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 650;
                    background: rgba(255,255,255,.88); border: 1px solid var(--edge); white-space: nowrap; pointer-events: none; }
@@ -113,6 +117,22 @@
     #bottom { flex-direction: column; align-items: flex-end; }
     #sheet { bottom: calc(14px + var(--sa-b)); right: calc(12px + var(--sa-r)); z-index: 3; }
   }
+  /* phones: keep the screen clear. Tags, Go to and Finishes are hidden; the rest sit behind "More". */
+  @media (pointer: coarse) and (max-width: 1000px), (max-width: 600px) {
+    #top { top: calc(8px + var(--sa-t)); left: calc(8px + var(--sa-l)); right: calc(8px + var(--sa-r)); }
+    #mapCard { padding: 5px; border-radius: 12px; }
+    #mapCard h1 { display: none; }
+    #mini { width: 88px; height: 101px; }
+    #topRight { gap: 6px; }
+    .seg { padding: 2px; }
+    .seg button, .seg a { padding: 5px 11px; min-height: 32px; font-size: 13px; }
+    #bottom { flex-direction: column; align-items: flex-end; gap: 6px; right: calc(10px + var(--sa-r)); bottom: calc(20px + var(--sa-b)); }
+    #bottom .pill { min-height: 36px; padding: 6px 13px; font-size: 13px; font-weight: 600; }
+    #btnTags, #btnRooms, #btnFinish { display: none; }
+    #bottom:not(.open) .pill:not(#btnMore):not(#btnFloor) { display: none; }
+    #btnMore { display: block; }
+    body[data-mode="plan"] #bottom { display: none; }
+  }
 </style>
 <script type="importmap">
   { "imports": { "three": "../vendor/three.module.js", "three/addons/": "../vendor/addons/" } }
@@ -143,9 +163,8 @@
 <div id="roomPill" class="panel"></div>
 <div id="hint"></div>
 <div id="cross"></div>
-<div id="planTip" class="panel">Tap a floor to walk there</div>
-<div id="joyHint">Walk</div>
-<div id="joy"><div id="knob"></div></div>
+<div id="planTip" class="panel">Tap a room to go there</div>
+<div id="joy" aria-hidden="true"><div id="knob"></div><i>▲</i><i>▼</i><i>◀</i><i>▶</i></div>
 
 <div id="bottom">
   <button id="btnLed" class="pill panel" title="Under-cabinet strip colour">Strip light: Natural</button>
@@ -153,6 +172,7 @@
   <button id="btnTags" class="pill panel" aria-pressed="false" title="Show part codes (or hold Shift)">Tags</button>
   <button id="btnRooms" class="pill panel">Go to</button>
   <button id="btnFinish" class="pill panel">Finishes</button>
+  <button id="btnMore" class="pill panel" aria-expanded="false">More</button>
 </div>
 
 <div id="sheet" class="panel" hidden>
